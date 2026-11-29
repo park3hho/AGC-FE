@@ -218,8 +218,7 @@ export function nextAction(order, extra) {
   if (!st.dispatched && !st.tracking) return pick('dispatch')
   if (!st.tracking) return pick('tracking')
   const info = trackingText(order, extra)
-  if (order.market === 'shop' && order.marketStatus !== 'DELIVERED')
-    return { ...pick('delivered'), info }
+  // 자사몰 배송 완료는 택배 조회가 배달완료면 서버가 자동 표시 (2026-11-29 사용자 '쿠팡 네이버처럼') → 할 일 아님, 배송 중으로
   return { ...pick('shipping'), info }
 }
 
