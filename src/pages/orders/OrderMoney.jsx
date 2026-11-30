@@ -119,7 +119,10 @@ export default function OrderMoney({
   }
   const docsOf = (pred) => (docs || []).filter(pred)
 
-  const pList = (purchases || []).map((p) => ({ p, c: costKrw(p.paidCny, p, fx) }))
+  // 환불 성공한 구매(중복 구매 등)는 나간 돈에서 뺀다 (2026-11-30)
+  const pList = (purchases || [])
+    .filter((p) => p.refundStatus !== 'success')
+    .map((p) => ({ p, c: costKrw(p.paidCny, p, fx) }))
   const jList = (jiyuns || []).map((j) => ({ j, c: costKrw(j.feeCny, j, fx) }))
   const sum = (list) => list.reduce((s, x) => s + (x.c.krw || 0), 0)
   const pKrw = pList.length ? sum(pList) : null
