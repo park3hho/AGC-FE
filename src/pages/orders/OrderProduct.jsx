@@ -38,6 +38,12 @@ export default function OrderProduct({
             {option || order.optionName || '-'} × {order.quantity}
             {s?.bundleQty > 1 && ` · 묶음 ${s.bundleQty} (타오바오 ${s.taobaoQty}개)`}
           </span>
+          {s?.actual && (
+            <span className={styles.prodSub}>
+              실제 구매 ¥{s.actual.paidCny}
+              {s.actual.perUnitCny != null && ` (개당 ¥${s.actual.perUnitCny}) · 기록 매입가 ¥${s.priceCny}`}
+            </span>
+          )}
           <span className={styles.prodLinks}>
             {links.map((l) => (
               <a key={l.label} href={l.href} target="_blank" rel="noreferrer">
