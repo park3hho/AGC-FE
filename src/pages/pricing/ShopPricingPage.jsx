@@ -13,7 +13,7 @@ import styles from './ShopPricing.module.css'
 const won = (n) => (n == null ? '-' : `${Number(n).toLocaleString('ko-KR')}원`)
 const g = (n) => (n == null ? '-' : n >= 1000 ? `${(n / 1000).toFixed(2)}kg` : `${n}g`)
 
-// 가격 책정 › 자사몰 판매 — 자사몰 판매가 계산 (계산 · 표시만, 저장 없음, 2026-11-27)
+// 가격 책정 › 자사몰 판매 — 구매 원가 · 운임비(1개) · 정가(무료배송가) · 상품가 (2026-12-01 정가 방식)
 //   상품가 = 원가(¥ × 환율) × 1.1 ÷ (1 − 3.52%), 100원 올림 · 기본 단위만 · 운임은 주문 확정 때 따로
 //   무게 · 크기는 옵션 상자 1개 — 실측 우선, 없으면 예측
 export default function ShopPricingPage() {
@@ -135,7 +135,24 @@ export default function ShopPricingPage() {
             <div className={`${styles.row} ${styles.head}`} role="row">
               <span>제품 · 옵션</span>
               <span className={styles.num}>구매 원가</span>
-              <span className={styles.num}>상품가</span>
+              <span
+                className={styles.num}
+                title="이 상품 1개만 보낼 때 집운 운임 (첫 1kg ¥34 + 0.5kg당 ¥2)"
+              >
+                운임비 (1개)
+              </span>
+              <span
+                className={styles.num}
+                title="자사몰에 보이는 가격 = 100원 올림(상품가 + 운임비) · 무료배송가"
+              >
+                정가
+              </span>
+              <span
+                className={styles.num}
+                title="원가 × 1.1 ÷ (1 − 3.52%) · 여러 개 담으면 정가 합 − (상품가 합 + 묶음 운임) 만큼 할인"
+              >
+                상품가
+              </span>
               <span className={styles.num}>순이익</span>
               <span className={styles.num}>무게</span>
               <span className={styles.num}>크기 · 부피무게</span>
@@ -210,7 +227,11 @@ export default function ShopPricingPage() {
                                 </small>
                               ))}
                           </span>
-                          <span className={`${styles.num} ${styles.price}`}>{won(x.price)}</span>
+                          <span className={styles.num}>{won(x.freight)}</span>
+                          <span className={`${styles.num} ${styles.price}`}>
+                            {won(x.list_price)}
+                          </span>
+                          <span className={styles.num}>{won(x.price)}</span>
                           <span className={styles.num}>
                             {won(x.profit)}
                             <small>수수료 {won(x.pay_fee)}</small>
