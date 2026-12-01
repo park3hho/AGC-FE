@@ -154,14 +154,16 @@ export default function SalesPage() {
   }
 
   const t = data?.total
-  // 이번 달이면 월말 예상 이익 (지금까지 이익 ÷ 지난 날 × 그 달 날수)
+  // 이번 달이면 월말 예상 이익 (지금까지 이익 ÷ 지난 시간 × 그 달 시간) — 당일도 하루 통째가 아니라 지난 시간만큼만 센다 (2026-12-02 사용자 "당일은 1시간 단위로 쪼개서")
   const forecast = useMemo(() => {
     if (preset !== 'month' || !t) return null
+    const kstNow = Date.now() + 9 * 3600e3 // KST 를 UTC 숫자로 다룬다
     const today = todayKst()
-    const day = Number(today.slice(8, 10))
     const [y, m] = today.split('-').map(Number)
     const days = new Date(Date.UTC(y, m, 0)).getUTCDate()
-    return Math.round((t.profit / day) * days)
+    const elapsedHours = Math.floor((kstNow - Date.UTC(y, m - 1, 1)) / 3600e3) + 1 // 지난 시간(지금 시간대 포함)
+    const passed = Math.max(24, elapsedHours) // 월 초 24시간 안은 하루로 (너무 들쭉날쭉 방지)
+    return Math.round((t.profit / passed) * days * 24)
   }, [preset, t])
 
   return (
