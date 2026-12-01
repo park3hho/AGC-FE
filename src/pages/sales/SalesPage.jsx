@@ -6,7 +6,7 @@ import PageHeader from '@/components/common/PageHeader'
 import Section from '@/components/common/Section'
 import styles from './Sales.module.css'
 
-const MONTH_TARGET = 600000 // 월 이익 목표 (사용자 목표: 월급과 합쳐 350만 원 → AGC 60만 원)
+const MONTH_TARGET = 910000 // 월 이익 목표 — 2026-12 사용자 "이번달 목표 금액 91만원" (이전 60만 원)
 const MARKET = { coupang: '쿠팡', naver: '네이버', shop: '자사몰' }
 
 const won = (v) => (v == null ? '-' : `${Math.round(v).toLocaleString()}원`)
