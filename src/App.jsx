@@ -26,6 +26,7 @@ const OpsPage = lazy(() => import('@/pages/ops/OpsPage'))
 const SalesPage = lazy(() => import('@/pages/sales/SalesPage'))
 const ShopAnalyticsPage = lazy(() => import('@/pages/sales/ShopAnalyticsPage'))
 const IssueReportPage = lazy(() => import('@/pages/issues/IssueReportPage')) // 이슈 리포트 (2026-11-27)
+const BlacklistPage = lazy(() => import('@/pages/blacklist/BlacklistPage')) // 블랙리스트 (2026-12-01)
 const DesignListPage = lazy(() => import('@/pages/design/DesignListPage'))
 const ProductsPage = lazy(() => import('@/pages/products/ProductsPage'))
 const ProductOverviewPage = lazy(() => import('@/pages/products/ProductOverviewPage'))
@@ -75,6 +76,7 @@ export default function App() {
               <Route path="/sales" element={<SalesPage />} />
               <Route path="/shop-analytics" element={<ShopAnalyticsPage />} />
             <Route path="/issues" element={<IssueReportPage />} />
+            <Route path="/blacklist" element={<BlacklistPage />} />
               <Route path="/pricing/:productId" element={<PricingPage />} />
               <Route path="/design" element={<DesignListPage />} />
               <Route path="/products" element={<ProductsPage />} />

@@ -1,0 +1,96 @@
+/* 블랙리스트 — 1px 줄, 상태는 색 점 + 글자 (DESIGN §4.2) */
+.filters {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+.filters select,
+.filters input {
+  width: 180px;
+}
+.table {
+  display: flex;
+  flex-direction: column;
+}
+.row {
+  display: grid;
+  grid-template-columns: 96px 90px 90px 70px minmax(280px, 2fr) 90px minmax(160px, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-2) var(--space-4);
+  min-height: 40px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--font-sm);
+}
+.head {
+  color: var(--color-text-sub);
+  font-size: 12px;
+  min-height: 32px;
+  align-items: center;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.incs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.inc {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inc a {
+  color: var(--color-text);
+}
+.sub {
+  color: var(--color-text-sub);
+}
+.memo {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.memoBtn {
+  all: unset;
+  cursor: pointer;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.memoBtn em {
+  color: var(--color-text-sub);
+  font-style: normal;
+}
+.st {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.st i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-text-sub);
+}
+.st[data-tone='danger'] i {
+  background: var(--color-danger, #d33);
+}
+.st select {
+  all: unset;
+  cursor: pointer;
+}
+.empty {
+  padding: var(--space-4);
+  color: var(--color-text-sub);
+}
+.add {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}

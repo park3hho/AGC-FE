@@ -174,6 +174,16 @@ export const MENU = [
     feature: FEATURE.ORDER,
   },
   {
+    key: 'blacklist',
+    group: 'dashboard',
+    label: '블랙리스트', // 고객 귀책 취소·반품 반복 고객 (2026-12-01 사용자)
+    icon: 'info',
+    tone: 'danger',
+    path: '/blacklist',
+    dev: true, // 개발자 모드에서만 (2026-12-01 사용자)
+    feature: FEATURE.ORDER,
+  },
+  {
     key: 'shipping',
     group: 'settings',
     label: '배송', // 탭: 배송비 · 출고지·반품지
