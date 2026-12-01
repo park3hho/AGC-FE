@@ -230,6 +230,7 @@ export default function ShopPricingPage() {
                           <span className={styles.num}>{won(x.freight)}</span>
                           <span className={`${styles.num} ${styles.price}`}>
                             {won(x.list_price)}
+                            {x.discount_score != null && <small>할인점수 {x.discount_score}점</small>}
                           </span>
                           <span className={styles.num}>{won(x.price)}</span>
                           <span className={styles.num}>
