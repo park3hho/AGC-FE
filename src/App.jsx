@@ -50,6 +50,7 @@ const DomesticDetailPage = lazy(() => import('@/pages/domestic/DomesticDetailPag
 const ShippingAddressFormPage = lazy(() => import('@/pages/shipping/ShippingAddressFormPage'))
 const UserListPage = lazy(() => import('@/pages/admin/users/UserListPage'))
 const UserNewPage = lazy(() => import('@/pages/admin/users/UserNewPage'))
+const InvestDeckPage = lazy(() => import('@/pages/invest/InvestDeckPage'))
 
 export default function App() {
   return (
@@ -108,6 +109,7 @@ export default function App() {
             <Route element={<RequireAuth feature={FEATURE.ACCOUNT_VIEW} />}>
               {/* 회사 정보 → HQ 로 옮김 (2026-10-30) — 옛 주소(/accounts/…) 전부 안내 화면 */}
               <Route path="/accounts/*" element={<HqMovedPage />} />
+              <Route path="/invest" element={<InvestDeckPage />} />
             </Route>
 
             <Route element={<RequireAuth feature={FEATURE.USER_MANAGE} />}>

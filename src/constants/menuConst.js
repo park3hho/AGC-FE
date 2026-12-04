@@ -240,6 +240,16 @@ export const MENU = [
     path: '/playbooks',
     feature: FEATURE.RESEARCH,
   },
+  // 투자 설명 — 발표 자료 (로그인 필요, 파일은 BE /private/docs/invest.html · 2026-12-05)
+  {
+    key: 'invest',
+    group: 'settings',
+    label: '투자 설명',
+    icon: 'chart',
+    tone: 'neutral',
+    path: '/invest',
+    feature: FEATURE.ACCOUNT_VIEW,
+  },
   {
     key: 'users',
     group: 'settings',
