@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>EIDO · 투자 설명</title>
+<meta name="robots" content="noindex, nofollow" />
+<link rel="icon" href="/favicon.ico" />
+<style>
+  :root {
+    --bg: #0e0e0d; --fg: #f3f1ec; --sub: #9b978e; --line: #2a2926; --accent: #e8452c; --accent2: #f2b544; --card: #161614;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--fg); font-family: Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; overflow: hidden; }
+  .deck { position: relative; height: 100%; }
+  .slide { position: absolute; inset: 0; padding: 64px 8vw 96px; display: flex; flex-direction: column; justify-content: center; opacity: 0; pointer-events: none; transform: translateY(24px); transition: opacity .5s, transform .5s; }
+  .slide.on { opacity: 1; pointer-events: auto; transform: none; }
+  .eyebrow { font-size: 13px; letter-spacing: .22em; color: var(--accent); font-weight: 700; margin-bottom: 18px; }
+  h1 { font-size: clamp(40px, 6vw, 84px); line-height: 1.05; letter-spacing: -.03em; font-weight: 800; }
+  h2 { font-size: clamp(28px, 3.6vw, 48px); letter-spacing: -.02em; font-weight: 800; margin-bottom: 36px; }
+  .lead { color: var(--sub); font-size: 18px; margin-top: 22px; }
+  .note { color: var(--sub); font-size: 13px; margin-top: 18px; }
+  b.acc { color: var(--accent); }
+
+  /* 진행 표시 */
+  .nav { position: fixed; left: 8vw; right: 8vw; bottom: 32px; display: flex; align-items: center; gap: 18px; z-index: 5; }
+  .dots { display: flex; gap: 6px; flex: 1; }
+  .dots button { flex: 1; height: 3px; border: 0; background: var(--line); cursor: pointer; transition: background .3s; }
+  .dots button.on { background: var(--fg); }
+  .nav .pg { font-size: 12px; color: var(--sub); font-variant-numeric: tabular-nums; min-width: 44px; text-align: right; }
+  .arrows button { width: 36px; height: 36px; border: 1px solid var(--line); background: none; color: var(--fg); cursor: pointer; font-size: 16px; }
+  .arrows button:hover { border-color: var(--fg); }
+
+  /* 1 표지 */
+  .cover h1 span { display: block; color: var(--sub); font-weight: 300; }
+  .cover .kpis { display: flex; gap: 56px; margin-top: 56px; }
+  .kpi small { display: block; color: var(--sub); font-size: 13px; margin-bottom: 6px; }
+  .kpi b { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+  /* 2 시장 — 좁혀 들어가는 막대 */
+  .funnel { display: grid; gap: 14px; }
+  .tier { display: grid; grid-template-columns: 180px 1fr 150px; align-items: center; gap: 20px; cursor: pointer; }
+  .tier .lb { font-size: 15px; color: var(--sub); }
+  .tier .lb b { display: block; color: var(--fg); font-size: 17px; }
+  .bar { position: relative; height: 54px; background: var(--card); }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--fg); transition: width 1s cubic-bezier(.2,.8,.2,1); }
+  .tier.hot .bar i { background: var(--accent); }
+  .tier .val { font-size: 28px; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+  .tier .val small { font-size: 14px; color: var(--sub); font-weight: 500; }
+  .tier:hover .bar i { filter: brightness(1.15); }
+  .detail { margin-top: 28px; min-height: 48px; padding-left: 200px; color: var(--sub); font-size: 15px; line-height: 1.6; }
+  .detail b { color: var(--fg); }
+  .toggle { display: inline-flex; gap: 0; margin-bottom: 26px; border-bottom: 1px solid var(--line); }
+  .toggle button { background: none; border: 0; color: var(--sub); font: inherit; font-size: 14px; font-weight: 700; padding: 8px 14px; cursor: pointer; }
+  .toggle button.on { color: var(--fg); box-shadow: inset 0 -2px 0 var(--fg); }
+
+  /* 3 수익 구조 */
+  .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .step { padding: 28px 22px; border-left: 1px solid var(--line); cursor: default; transition: background .2s; }
+  .step:first-child { border-left: 0; }
+  .step:hover { background: var(--card); }
+  .step em { font-style: normal; font-size: 12px; color: var(--accent); letter-spacing: .14em; font-weight: 700; }
+  .step b { display: block; font-size: 22px; margin: 10px 0 8px; }
+  .step p { color: var(--sub); font-size: 14px; line-height: 1.6; }
+  .margin-row { display: grid; grid-template-columns: 1fr 1fr 1fr; margin-top: 40px; }
+  .margin-row div { padding-right: 24px; }
+  .margin-row small { display: block; color: var(--sub); font-size: 13px; margin-bottom: 6px; }
+  .margin-row b { font-size: 44px; font-weight: 800; }
+  .stack { display: flex; height: 42px; margin-top: 34px; font-size: 13px; font-weight: 700; }
+  .stack span { display: flex; align-items: center; justify-content: center; color: #111; transition: flex .6s; overflow: hidden; white-space: nowrap; }
+
+  /* 4 성장 목표 차트 */
+  .chart-wrap { position: relative; }
+  svg text { fill: var(--sub); font-size: 12px; font-family: inherit; }
+  .tip { position: absolute; pointer-events: none; background: var(--fg); color: #111; padding: 10px 12px; font-size: 13px; line-height: 1.55; opacity: 0; transition: opacity .15s; white-space: nowrap; }
+  .tip b { font-size: 15px; }
+  .goal-row { display: flex; gap: 56px; margin-bottom: 28px; }
+
+  /* 5 투자 구조 */
+  .terms { display: grid; grid-template-columns: 1fr 1fr 1fr; border-top: 1px solid var(--line); }
+  .term { padding: 30px 26px 30px 0; border-right: 1px solid var(--line); margin-right: 26px; }
+  .term:last-child { border-right: 0; margin-right: 0; }
+  .term em { font-style: normal; font-size: 12px; color: var(--accent); letter-spacing: .14em; font-weight: 700; }
+  .term b { display: block; font-size: 40px; font-weight: 800; margin: 12px 0 10px; }
+  .term p { color: var(--sub); font-size: 15px; line-height: 1.7; }
+
+  /* 6 시뮬레이터 */
+  .sim { display: grid; grid-template-columns: 320px 1fr; gap: 48px; align-items: start; }
+  .ctl { display: grid; gap: 26px; }
+  .ctl label { display: grid; gap: 8px; font-size: 14px; color: var(--sub); }
+  .ctl label span { display: flex; justify-content: space-between; }
+  .ctl label span b { color: var(--fg); font-size: 18px; font-variant-numeric: tabular-nums; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 2px; background: var(--line); outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; background: var(--fg); cursor: pointer; border-radius: 50%; }
+  input[type=range]::-moz-range-thumb { width: 16px; height: 16px; background: var(--fg); cursor: pointer; border: 0; border-radius: 50%; }
+  .sim-out { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-bottom: 26px; }
+  .sim-out div { border-left: 1px solid var(--line); padding-left: 18px; }
+  .sim-out div:first-child { border-left: 0; padding-left: 0; }
+  .sim-out small { display: block; color: var(--sub); font-size: 13px; margin-bottom: 6px; }
+  .sim-out b { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .years { display: grid; gap: 6px; }
+  .yr { display: grid; grid-template-columns: 64px 1fr 190px; gap: 12px; align-items: center; font-size: 13px; color: var(--sub); }
+  .yr .t { position: relative; height: 22px; background: var(--card); }
+  .yr .t i { position: absolute; top: 0; bottom: 0; background: var(--fg); transition: width .4s, left .4s; }
+  .yr .t i.c { background: var(--sub); opacity: .35; left: 0; }
+  .yr.done .t i:not(.c) { background: var(--accent); }
+  .yr .v { text-align: right; color: var(--fg); font-variant-numeric: tabular-nums; }
+  .conv { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--line); display: flex; gap: 40px; align-items: baseline; color: var(--sub); font-size: 14px; }
+  .conv b { color: var(--fg); font-size: 22px; }
+
+  /* 7 요약 */
+  .sum { display: grid; gap: 0; border-top: 1px solid var(--line); }
+  .sum div { display: grid; grid-template-columns: 180px 1fr; padding: 22px 0; border-bottom: 1px solid var(--line); font-size: 20px; }
+  .sum small { color: var(--sub); font-size: 14px; letter-spacing: .1em; font-weight: 700; align-self: center; }
+
+  @media (max-width: 900px) {
+    .slide { padding: 40px 24px 90px; justify-content: flex-start; overflow-y: auto; }
+    .tier { grid-template-columns: 100px 1fr 96px; gap: 10px; }
+    .tier .val { font-size: 18px; }
+    .detail { padding-left: 0; }
+    .flow, .terms, .margin-row { grid-template-columns: 1fr; }
+    .step { border-left: 0; border-top: 1px solid var(--line); }
+    .term { border-right: 0; margin-right: 0; border-bottom: 1px solid var(--line); }
+    .sim { grid-template-columns: 1fr; }
+    .cover .kpis, .goal-row { flex-wrap: wrap; gap: 24px; }
+    .nav { left: 24px; right: 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+  <!-- 1 표지 -->
+  <section class="slide cover">
+    <p class="eyebrow">EIDO · INVESTMENT BRIEF</p>
+    <h1>중국 차 · 음료 구매대행<span>현금흐름 기반 전환사채 제안</span></h1>
+    <div class="kpis">
+      <div class="kpi"><small>목표 시장</small><b>600~1,100억</b></div>
+      <div class="kpi"><small>마진</small><b>15%</b></div>
+      <div class="kpi"><small>2027 매출 목표</small><b>3억</b></div>
+    </div>
+  </section>
+
+  <!-- 2 시장 -->
+  <section class="slide" data-key="market">
+    <p class="eyebrow">01 · 시장</p>
+    <h2>해외직구 8.5조 중 차 · 음료가 우리 시장</h2>
+    <div class="funnel" id="funnel">
+      <div class="tier" data-w="100" data-d="국가데이터처 온라인 해외 직접구매액, <b>2025년 8조 5,082억</b>. 원가 기준.">
+        <div class="lb"><b>해외직구 전체</b>2025 연간</div><div class="bar"><i></i></div><div class="val">8.5<small>조</small></div>
+      </div>
+      <div class="tier" data-w="67" data-d="중국 경유 <b>5.7조, 전체의 약 65%</b>. 최대 구매 국가.">
+        <div class="lb"><b>중국</b>전체의 65%</div><div class="bar"><i></i></div><div class="val">5.7<small>조</small></div>
+      </div>
+      <div class="tier hot" data-w="6" data-alt="13" data-d="재고판매 제외, 보수적 추정. <b>원가 250~450억 → 판매가 환산 600~1,100억</b>. 우리 판매 품목 범위.">
+        <div class="lb"><b>차 · 음료</b>보수 추정</div><div class="bar"><i></i></div><div class="val" id="teaVal">250~450<small>억</small></div>
+      </div>
+    </div>
+    <div class="detail" id="mdetail">막대 선택 시 상세 표시</div>
+    <div style="margin-top:20px;padding-left:200px" class="mk-toggle">
+      <div class="toggle" id="basis"><button class="on" data-b="cost">원가 기준</button><button data-b="sale">매출 기준</button></div>
+    </div>
+    <p class="note">재고판매 제외 · 보수적 추정 · 차 · 음료 막대는 가독성 위해 확대 표시</p>
+  </section>
+
+  <!-- 3 수익 구조 -->
+  <section class="slide">
+    <p class="eyebrow">02 · 수익 구조</p>
+    <h2>손해 보는 구조가 아닌 사업</h2>
+    <div class="flow">
+      <div class="step"><em>STEP 1</em><b>주문 접수</b><p>고객 결제 완료 후 진행</p></div>
+      <div class="step"><em>STEP 2</em><b>현지 매입</b><p>주문 확정분만 구매 · 재고 0</p></div>
+      <div class="step"><em>STEP 3</em><b>국제 배송</b><p>운임 판매가에 사전 반영</p></div>
+      <div class="step"><em>STEP 4</em><b>정산</b><p>원가 · 운임 · 수수료 차감 후 마진 확보</p></div>
+    </div>
+    <div class="stack" id="stack">
+      <span style="flex:55;background:#d8d4cb">상품 원가</span>
+      <span style="flex:20;background:#b9b4a9">운임</span>
+      <span style="flex:10;background:#8f8a80;color:#fff">수수료</span>
+      <span style="flex:15;background:var(--accent);color:#fff">마진 15%</span>
+    </div>
+    <div class="margin-row">
+      <div><small>재고 리스크</small><b>0</b></div>
+      <div><small>평균 마진</small><b class="acc">15%</b></div>
+      <div><small>마진 하한</small><b>설정</b></div>
+    </div>
+    <p class="note">판매가 구성 비율은 예시 · 마진 하한 아래 가격 판매 없음</p>
+  </section>
+
+  <!-- 4 성장 목표 -->
+  <section class="slide" data-key="growth">
+    <p class="eyebrow">03 · 성장 목표</p>
+    <h2>2027년 시장 0.5% 점유</h2>
+    <div class="goal-row">
+      <div class="kpi"><small>2027 연매출 목표</small><b>3억</b></div>
+      <div class="kpi"><small>시장 점유</small><b>0.5%</b></div>
+      <div class="kpi"><small>연 마진 (15%)</small><b class="acc">0.45억</b></div>
+      <div class="kpi"><small>2027.12 월매출</small><b id="decRev">-</b></div>
+    </div>
+    <div class="chart-wrap" id="chartWrap">
+      <svg id="chart" width="100%" height="300"></svg>
+      <div class="tip" id="tip"></div>
+    </div>
+    <p class="note">월별 목표치 · 성장률 점진 감소 가정 · 객단가 3.9만 원 가정 · 막대 위 커서 시 상세</p>
+  </section>
+
+  <!-- 5 투자 구조 -->
+  <section class="slide">
+    <p class="eyebrow">04 · 투자 구조</p>
+    <h2>대여 형태 · 투자 수준 회수 · 전환사채(CB)</h2>
+    <div class="terms">
+      <div class="term"><em>목적</em><b>현금흐름</b><p>매입 · 운임 선지출 대비 운전자금 확보. 주문 증가 속도에 맞춘 매입 여력.</p></div>
+      <div class="term"><em>회수</em><b>150%</b><p>순이익의 10~20% 분배. 투자금 포함 누적 150% 도달 시까지 기한 제한 없음.</p></div>
+      <div class="term"><em>전환</em><b>50% 할인</b><p>법인 전환 가정. CB 전환권 행사 시 주식 50% 할인 매입.</p></div>
+    </div>
+  </section>
+
+  <!-- 6 시뮬레이터 -->
+  <section class="slide" data-key="sim">
+    <p class="eyebrow">05 · 회수 시뮬레이션</p>
+    <h2>투자금 · 분배율별 회수 기간</h2>
+    <div class="sim">
+      <div class="ctl">
+        <label><span>투자금 <b id="vP"></b></span><input type="range" id="iP" min="1000" max="20000" step="500" value="3000" /></label>
+        <label><span>순이익 분배율 <b id="vS"></b></span><input type="range" id="iS" min="10" max="20" step="1" value="15" /></label>
+        <label><span>2028년 이후 연 성장 <b id="vG"></b></span><input type="range" id="iG" min="0" max="100" step="5" value="50" /></label>
+        <p class="note" style="margin:0">2027 순이익 0.45억 기준 · 이후 연 성장률 가정</p>
+      </div>
+      <div>
+        <div class="sim-out">
+          <div><small>회수 목표 (150%)</small><b id="oT"></b></div>
+          <div><small>완료 시점</small><b id="oY"></b></div>
+          <div><small>투자 수익</small><b class="acc" id="oR"></b></div>
+        </div>
+        <div class="years" id="years"></div>
+        <div class="conv"><span>전환 시 같은 금액 기준</span><b id="oC"></b><span>할인 50% · 지분 2배</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 요약 -->
+  <section class="slide">
+    <p class="eyebrow">06 · 요약</p>
+    <h2>요약</h2>
+    <div class="sum">
+      <div><small>시장</small><span>중국 차 · 음료 직구 600~1,100억 (매출 기준)</span></div>
+      <div><small>구조</small><span>주문 후 매입 · 재고 0 · 마진 15%</span></div>
+      <div><small>목표</small><span>2027 연매출 3억 · 점유 0.5% · 마진 0.45억</span></div>
+      <div><small>투자</small><span>CB · 순이익 10~20% 분배 · 150% 회수 · 전환 시 50% 할인</span></div>
+    </div>
+  </section>
+
+</div>
+
+<div class="nav">
+  <div class="dots" id="dots"></div>
+  <span class="pg" id="pg"></span>
+  <div class="arrows"><button id="prev" aria-label="이전">←</button> <button id="next" aria-label="다음">→</button></div>
+</div>
+
+<script>
+const slides = [...document.querySelectorAll('.slide')]
+const dots = document.getElementById('dots')
+let cur = 0
+slides.forEach((_, i) => {
+  const b = document.createElement('button')
+  b.onclick = () => go(i)
+  dots.appendChild(b)
+})
+function go(i) {
+  cur = Math.max(0, Math.min(slides.length - 1, i))
+  slides.forEach((s, k) => s.classList.toggle('on', k === cur))
+  ;[...dots.children].forEach((d, k) => d.classList.toggle('on', k <= cur))
+  document.getElementById('pg').textContent = `${cur + 1} / ${slides.length}`
+  const key = slides[cur].dataset.key
+  if (key === 'market') animMarket()
+  if (key === 'growth') drawChart()
+  history.replaceState(null, '', '#' + (cur + 1))
+}
+document.getElementById('prev').onclick = () => go(cur - 1)
+document.getElementById('next').onclick = () => go(cur + 1)
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT') return
+  if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); go(cur + 1) }
+  if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(cur - 1) }
+})
+let tx = null
+document.addEventListener('touchstart', (e) => (tx = e.touches[0].clientX))
+document.addEventListener('touchend', (e) => {
+  if (tx == null) return
+  const dx = e.changedTouches[0].clientX - tx
+  if (Math.abs(dx) > 60) go(cur + (dx < 0 ? 1 : -1))
+  tx = null
+})
+
+/* 시장 */
+const tiers = [...document.querySelectorAll('.tier')]
+let basis = 'cost'
+function animMarket() {
+  tiers.forEach((t) => (t.querySelector('i').style.width = '0'))
+  setTimeout(() => tiers.forEach((t) => {
+    const w = basis === 'sale' && t.dataset.alt ? t.dataset.alt : t.dataset.w
+    t.querySelector('i').style.width = w + '%'
+  }), 80)
+}
+tiers.forEach((t) => t.addEventListener('mouseenter', () => (document.getElementById('mdetail').innerHTML = t.dataset.d)))
+tiers.forEach((t) => t.addEventListener('click', () => (document.getElementById('mdetail').innerHTML = t.dataset.d)))
+document.querySelectorAll('#basis button').forEach((b) => (b.onclick = () => {
+  basis = b.dataset.b
+  document.querySelectorAll('#basis button').forEach((x) => x.classList.toggle('on', x === b))
+  document.getElementById('teaVal').innerHTML = basis === 'cost' ? '250~450<small>억</small>' : '600~1,100<small>억</small>'
+  animMarket()
+}))
+
+/* 성장 목표 — 2026.12 시작, 성장률 점진 감소, 2027 합계 3억이 되도록 맞춤 */
+const START = 3560000, TARGET = 300000000, DECAY = 0.9, AOV = 39000, MARGIN = 0.15
+function series(a) {
+  const out = [{ m: '26.12', v: START, r: null }]
+  let v = START
+  for (let k = 0; k < 12; k++) {
+    const r = a * Math.pow(DECAY, k)
+    v = v * (1 + r)
+    out.push({ m: '27.' + String(k + 1).padStart(2, '0'), v, r })
+  }
+  return out
+}
+let lo = 0, hi = 2
+for (let i = 0; i < 60; i++) {
+  const mid = (lo + hi) / 2
+  const s = series(mid).slice(1).reduce((x, d) => x + d.v, 0)
+  if (s > TARGET) hi = mid; else lo = mid
+}
+const DATA = series(lo)
+const man = (v) => Math.round(v / 10000).toLocaleString('ko-KR') + '만'
+document.getElementById('decRev').textContent = man(DATA[12].v)
+
+function drawChart() {
+  const svg = document.getElementById('chart')
+  const W = svg.clientWidth || 900, H = 300, pl = 56, pb = 28, pt = 12
+  const max = Math.max(...DATA.map((d) => d.v)) * 1.1
+  const bw = (W - pl) / DATA.length
+  let h = ''
+  for (let g = 0; g <= 4; g++) {
+    const y = pt + (H - pt - pb) * (1 - g / 4)
+    h += `<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke="#2a2926"/><text x="${pl - 8}" y="${y + 4}" text-anchor="end">${man((max * g) / 4)}</text>`
+  }
+  DATA.forEach((d, i) => {
+    const bh = ((H - pt - pb) * d.v) / max
+    const x = pl + i * bw + bw * 0.18, y = H - pb - bh
+    h += `<rect class="b" data-i="${i}" x="${x}" y="${H - pb}" width="${bw * 0.64}" height="0" fill="${i === 0 ? '#5a5750' : '#f3f1ec'}">
+            <animate attributeName="y" from="${H - pb}" to="${y}" dur=".7s" begin="${i * 0.05}s" fill="freeze"/>
+            <animate attributeName="height" from="0" to="${bh}" dur=".7s" begin="${i * 0.05}s" fill="freeze"/></rect>`
+    h += `<text x="${x + bw * 0.32}" y="${H - 8}" text-anchor="middle">${d.m}</text>`
+  })
+  svg.innerHTML = h
+  const tip = document.getElementById('tip')
+  svg.querySelectorAll('rect.b').forEach((r) => {
+    r.addEventListener('mouseenter', () => {
+      const d = DATA[+r.dataset.i]
+      r.setAttribute('fill', '#e8452c')
+      tip.innerHTML = `<b>20${d.m}</b><br>매출 ${man(d.v)}원<br>마진 ${man(d.v * MARGIN)}원<br>일 주문 약 ${Math.max(1, Math.round(d.v / AOV / 30))}건` + (d.r != null ? `<br>전월 대비 +${Math.round(d.r * 100)}%` : '<br>시작점')
+      const bb = r.getBoundingClientRect(), wb = document.getElementById('chartWrap').getBoundingClientRect()
+      tip.style.left = Math.min(bb.left - wb.left, wb.width - 170) + 'px'
+      tip.style.top = Math.max(0, bb.top - wb.top - 110) + 'px'
+      tip.style.opacity = 1
+    })
+    r.addEventListener('mouseleave', () => {
+      r.setAttribute('fill', +r.dataset.i === 0 ? '#5a5750' : '#f3f1ec')
+      tip.style.opacity = 0
+    })
+  })
+}
+window.addEventListener('resize', () => slides[cur].dataset.key === 'growth' && drawChart())
+
+/* 회수 시뮬레이션 — 금액 단위 만 원 */
+const iP = document.getElementById('iP'), iS = document.getElementById('iS'), iG = document.getElementById('iG')
+const eok = (m) => (m >= 10000 ? (m / 10000).toFixed(m % 10000 ? 2 : 0).replace(/\.?0+$/, '') + '억' : Math.round(m).toLocaleString('ko-KR') + '만')
+function sim() {
+  const P = +iP.value, S = +iS.value / 100, G = +iG.value / 100
+  const T = P * 1.5
+  document.getElementById('vP').textContent = eok(P) + '원'
+  document.getElementById('vS').textContent = iS.value + '%'
+  document.getElementById('vG').textContent = iG.value + '%'
+  let cum = 0, profit = 4500, rows = [], doneYear = null
+  for (let y = 2027; y <= 2040 && cum < T; y++) {
+    const pay = Math.min(profit * S, T - cum)
+    rows.push({ y, prev: cum, pay })
+    cum += pay
+    if (cum >= T - 0.01 && !doneYear) doneYear = y
+    profit *= 1 + G
+  }
+  document.getElementById('oT').textContent = eok(T) + '원'
+  document.getElementById('oY').textContent = doneYear ? `${doneYear}년 (${doneYear - 2026}년)` : '2040년 이후'
+  document.getElementById('oR').textContent = '+' + eok(T - P) + '원'
+  document.getElementById('oC').textContent = `${eok(P)}원 → 지분가치 ${eok(P * 2)}원`
+  const box = document.getElementById('years')
+  box.innerHTML = rows.slice(0, 10).map((r) => `
+    <div class="yr ${doneYear === r.y ? 'done' : ''}">
+      <span>${r.y}</span>
+      <div class="t"><i class="c" style="width:${(r.prev / T) * 100}%"></i><i style="left:${(r.prev / T) * 100}%;width:${(r.pay / T) * 100}%"></i></div>
+      <span class="v">${eok(r.pay)}원 · 누적 ${Math.round(((r.prev + r.pay) / T) * 100)}%</span>
+    </div>`).join('') + (rows.length > 10 ? '<div class="yr"><span>…</span></div>' : '')
+}
+;[iP, iS, iG].forEach((el) => el.addEventListener('input', sim))
+sim()
+
+go(Math.max(0, (parseInt(location.hash.slice(1)) || 1) - 1))
+</script>
+</body>
+</html>
