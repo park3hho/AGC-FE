@@ -54,24 +54,25 @@
 > 서버는 타오바오에 로그인할 수 없으니, 결제용(ediopur01 · QVKDNMN3) 로그인 탭이 받아서 넘긴다. AI 는 JSON 을 해석하지 않고 전달만 한다.
 
 REPL 에서 그대로 (탭은 결제용 로그인일 때만 — 아니면 건너뜀):
+> **2026-12-08 화면 변경**: `pcs.i56.taobao.com/user/consolidation/conso_order_list` 가 새 화면 `https://i.taobao.com/my_itaobao/consolidation` 으로 자동 이동하고 옛 JSON(`consolidationOrderList.json`·`orderDetail.json`)은 빈 응답이다. 새 화면은 **페이지 안 `window.lib.mtop`** 으로 `mtop.alibaba.ovs.base.logstics.conso.list.query`(목록)·`...conso.order.detail.get`(상세)를 부른다. 아래 코드는 그 응답을 옛 서버 입력 모양(orderNum·statusDesc·details·traces)으로 바꿔 `/ops/jiyun-sync` 에 보낸다(서버 변경 없음). 12-08 실측: 동기화 정상, 출고 감지 정상. **트레이스 페이지(`detail.i56…/trace_detail.htm`)는 슬라이더로 막힐 수 있다 → 슬라이더가 보이면 시도하지 말고 `traces:{tid:""}`(출고 시각=지금)로 넘긴다.** 옛 목록에 없던 11-19 이전의 파손 소포 거래(3317194272023028883, LP00855495416586)는 `orders` 에서 제외한다(서버가 사용자 결제 집운으로 오인).
 ```js
 const AK = (await fs.readFile('C:/Users/iwill/.agc/api_key','utf8')).trim();
 const SYNC = async (b) => (await fetch('http://127.0.0.1:8000/ops/jiyun-sync',{method:'POST',headers:{'X-API-Key':AK,'Content-Type':'application/json'},body:JSON.stringify(b)})).json();
-const jtab = await openTab('https://pcs.i56.taobao.com/user/consolidation/conso_order_list'); await sleep(2500);
-const who = await jtab.evaluate(() => (document.body.innerText.match(/用户识别码：\s*([A-Z0-9]+)/)||[])[1]);   // QVKDNMN3 이어야 함
-const orders = await jtab.evaluate(async () => (await (await fetch('/user/consolidation/consolidationOrderList.json?pageNo=1&pageSize=50',{credentials:'include'})).json()).data.secondConsoOrders);
+const jtab = await openTab('https://i.taobao.com/my_itaobao/consolidation?firstTab=WAIT_RECEIVE'); await sleep(4500);   // 로그인 계정 ediopur01 이어야 함(맨 위 닉네임)
+const cardsAll = await jtab.evaluate(async () => {
+  const q = async (d) => (await window.lib.mtop.request({api:'mtop.alibaba.ovs.base.logstics.conso.list.query', v:'1.0', type:'GET', dataType:'json', data:Object.assign({siteCode:'KR',clientType:'TAOBAO_PC',channel:1,pageNo:1,pageSize:50}, d)})).data;
+  const out = [];
+  for (const d of [{firstQueryScene:'WAIT_RECEIVE',secondQueryScene:'IN_TRANSIT'},{firstQueryScene:'WAIT_COMBINE',secondQueryScene:'WAIT_PAY'}]) {   // 결제 후 운송 중 · 결제 전 대기
+    for (let p=1;p<=4;p++){ const r = await q(Object.assign({},d,{pageNo:p})); (r.secondPackageCardVOList||r.firstPackageCardVOList||[]).forEach(c=>out.push(c)); if(!r.hasMore) break; } }
+  return out.map(c=>({t:c.tradeCardVO.tradeOrderId, lp:c.lpOrderId, mail:c.mailNo, d:(c.latestTrackingNode||{}).trackingNodeDesc, dd:(c.latestTrackingNode||{}).trackingNodeDetailDesc, items:(c.tradeCardVO.itemVOList||[]).map(i=>i.subTradeOrderId)}));
+});
+const byT = {}; for (const c of cardsAll) { const b = byT[c.t] ||= {t:c.t, lp:c.lp, mails:[], d:c.d, dd:c.dd, items:new Set()}; if (c.mail) b.mails.push(c.mail); c.items.forEach(i=>b.items.add(i)); if (!/仓库处理中|等待仓库|仓库已开始拣货/.test(c.d||'')) { b.d=c.d; b.dd=c.dd; } }
+const SKIP = new Set(['3317194272023028883']);   // 11-19 파손 소포 옛 거래
+const orders = Object.values(byT).filter(b=>!SKIP.has(b.t)).map(b=>{ const out = !/仓库处理中|等待仓库|仓库已开始拣货|待/.test(b.d||''); return {orderNum:b.t, statusDesc: out?'已出库':b.d, statusDetail: out?`${b.d||''} ${b.dd||''}`.slice(0,190):(b.dd||''), statusCode:'', packageCount:b.mails.length||null}; });   // 출고 이후 상태(出口清关完成·已抵港·本地物流揽收…)는 모두 '已出库'로 본다
+const mkDetails = async (ids) => { const o = {}; for (const id of ids) { const b = byT[id]; const dj = await jtab.evaluate(async (tid)=>{ try{ return (await window.lib.mtop.request({api:'mtop.alibaba.ovs.base.logstics.conso.order.detail.get', v:'1.0', type:'GET', dataType:'json', data:{siteCode:'KR',clientType:'TAOBAO_PC',channel:1,lang:'zh_CN',tradeId:tid}})).data; }catch(e){ return null } }, id); if(!dj) continue; const m = (dj.packageTab||[])[0]?.modules||{}; const mails = [...new Set([...(b.mails||[]), ...((b.dd||'').match(/物流单号为(\w+)/)||[]).slice(1)])]; o[id] = {lpNo:b.lp, mailNos:mails, firstStageOrders:[...b.items].map(x=>({orderNum:x})), statusDesc:b.d, statusDetail:b.dd, receiver:{name:(m.addressInfo?.contactInfo||'').split(' ')[0], addr:m.addressInfo?.address||''}}; } return o; };
 let r = await SYNC({orders});
-if (r.need_detail?.length) {
-  const details = await jtab.evaluate(async (ids) => { const o = {}; for (const id of ids) { const j = await (await fetch(`/user/consolidation/orderDetail.json?tradeId=${id}&channel=1`,{credentials:'include'})).json(); if (j.data) o[id] = j.data; } return o; }, r.need_detail);
-  r = await SYNC({orders, details});
-}
-if (r.need_trace?.length) {   // 출고 시각 — 트레이스는 다른 도메인이라 fetch 가 막혀서 탭으로 연다
-  const traces = {};
-  for (const id of r.need_trace) { await jtab.goto(`https://detail.i56.taobao.com/trace/trace_detail.htm?tId=${id}&userId=3472039790`); await sleep(6000 + Math.random() * 4000);
-    let t = await jtab.evaluate(() => document.body.innerText); if (/网络貌似出问题/.test(t)) { await jtab.reload(); await sleep(3000); t = await jtab.evaluate(() => document.body.innerText); }
-    const i = t.indexOf('包裹信息'); traces[id] = t.slice(Math.max(0,i), i+1500); }
-  r = await SYNC({orders, details: {}, traces});
-}
+if (r.need_detail?.length) { const details = await mkDetails(r.need_detail); r = await SYNC({orders, details}); }
+if (r.need_trace?.length) { const traces = {}; for (const id of r.need_trace) traces[id] = ''; r = await SYNC({orders, details: {}, traces}); }   // 트레이스 슬라이더 때문에 출고 시각은 지금으로
 console.log(JSON.stringify({dispatched: r.dispatched, new_paid: r.new_paid, mismatch: r.mismatch, errors: r.errors}));
 await closeTab(jtab);
 ```
