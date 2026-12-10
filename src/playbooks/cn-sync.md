@@ -16,28 +16,32 @@ AI 는 응답 JSON 을 판단하지 않는다 — 서버가 소포 저장·단�
 ## 수집 코드 (결제용 PC 탭 · ediopur01 로그인 상태, REPL)
 ```js
 const AK = (await fs.readFile('C:/Users/iwill/.agc/api_key','utf8')).trim();
-const CNSYNC = async (b) => (await fetch('http://127.0.0.1:8000/ops/cn-sync',{method:'POST',headers:{'X-API-Key':AK,'Content-Type':'application/json'},body:JSON.stringify(b)})).json();
-const RISK = /FAIL_SYS_USER_VALIDATE|RGV587|ILLEGAL_ACCESS|被挤爆|_____tmd_____|punish|x5secdata/i;   // 접속 이상 응답 — 보이면 즉시 중단·재시도 금지
+const POST = async (path, b) => (await fetch('http://127.0.0.1:8000/ops/'+path,{method:'POST',headers:{'X-API-Key':AK,'Content-Type':'application/json'},body:JSON.stringify(b)})).json();
+const RISK = /FAIL_SYS_USER_VALIDATE|RGV587|ILLEGAL_ACCESS|被挤爆|_____tmd_____|punish|x5secdata|访问异常|滑块/i;   // 접속 이상 응답 — 보이면 즉시 중단·재시도 금지
+const health = [];   // 호출마다 한 줄 → 서버 taobao_health (접속 이상이 하루 몇 번 나왔는지 센다)
 async function cnCollect(tab) {
-  const call = (d) => tab.evaluate(async (d) => { try { const r = await window.lib.mtop.request({api:'mtop.alibaba.ovs.base.logstics.conso.list.query', v:'1.0', type:'GET', dataType:'json', data:Object.assign({siteCode:'KR',clientType:'TAOBAO_PC',channel:1,pageNo:1,pageSize:50}, d)}); return {ok:true, data:r.data, ret:r.ret}; } catch(e){ return {ok:false, err: JSON.stringify(e).slice(0,300)} } }, d);
+  const call = async (kind, d) => { const t0 = Date.now(); const r = await tab.evaluate(async (d) => { try { const r = await window.lib.mtop.request({api:'mtop.alibaba.ovs.base.logstics.conso.list.query', v:'1.0', type:'GET', dataType:'json', data:Object.assign({siteCode:'KR',clientType:'TAOBAO_PC',channel:1,pageNo:1,pageSize:50}, d)}); return {ok:true, data:r.data, ret:r.ret}; } catch(e){ return {ok:false, err: JSON.stringify(e).slice(0,300)} } }, d);
+    const ret = JSON.stringify(r.ret||r.err||'').slice(0,80); health.push({kind, ok:r.ok, ret, ms:Date.now()-t0}); return r; };
   const stopIf = (r) => { if (!r.ok || RISK.test(JSON.stringify(r.ret||r.err||''))) throw new Error('접속 이상/호출 실패 — 중단: ' + JSON.stringify(r.ret||r.err).slice(0,120)); };
   const inbound = [], consign = [];
   for (let p=1; p<=6; p++) {
-    const r = await call({firstQueryScene:'WAIT_COMBINE', secondQueryScene:'WAIT_INBOUND', pageNo:p}); stopIf(r);
-    for (const c of (r.data.firstPackageCardVOList||r.data.secondPackageCardVOList||[])) { const n=c.latestTrackingNode||{}; inbound.push({trade_ids:(c.tradeCardVOList||[]).map(t=>String(t.tradeOrderId)), mail_no:c.mailNo, courier:c.carrierName, node:n.trackingNode, desc:n.trackingNodeDesc, detail:n.trackingNodeDetailDesc, eta:n.estimatedDeliveryTime, normal:n.normal, dereliction:c.dereliction}); }
+    const r = await call('cn_inbound', {firstQueryScene:'WAIT_COMBINE', secondQueryScene:'WAIT_INBOUND', pageNo:p}); stopIf(r);
+    const list = r.data.firstPackageCardVOList||r.data.secondPackageCardVOList||[]; health[health.length-1].count = list.length;
+    for (const c of list) { const n=c.latestTrackingNode||{}; inbound.push({trade_ids:(c.tradeCardVOList||[]).map(t=>String(t.tradeOrderId)), mail_no:c.mailNo, courier:c.carrierName, node:n.trackingNode, desc:n.trackingNodeDesc, detail:n.trackingNodeDetailDesc, eta:n.estimatedDeliveryTime, normal:n.normal, dereliction:c.dereliction}); }
     if (!r.data.hasMore) break; await sleep(6000 + Math.random()*4000);
   }
   await sleep(6000 + Math.random()*4000);
   for (let p=1; p<=6; p++) {
-    const r = await call({firstQueryScene:'WAIT_COMBINE', secondQueryScene:'WAIT_CONSIGN', pageNo:p}); stopIf(r);
+    const r = await call('cn_consign', {firstQueryScene:'WAIT_COMBINE', secondQueryScene:'WAIT_CONSIGN', pageNo:p}); stopIf(r);
+    health[health.length-1].count = (r.data.tradeCardVOList||[]).length;
     for (const t of (r.data.tradeCardVOList||[])) consign.push({trade_id:String(t.tradeOrderId), seller:t.sellerNick});
     if (!r.data.hasMore) break; await sleep(6000 + Math.random()*4000);
   }
   return {inbound, consign};
 }
 const jtab = await openTab('https://i.taobao.com/my_itaobao/consolidation?firstTab=WAIT_COMBINE'); await sleep(5000);   // 맨 위 닉네임이 ediopur01 이어야 함
-const col = await cnCollect(jtab);                       // 접속 이상이면 여기서 throw → 그 회차 동기화 중단·재시도 금지·1회 보고
-const r = await CNSYNC({taken_at:new Date().toISOString(), ...col});
+let col; try { col = await cnCollect(jtab); } catch (e) { await POST('taobao-health', {rows: health, source:'routine'}); throw e; }   // 접속 이상이면 기록만 남기고 중단·재시도 금지·1회 보고
+const r = await POST('cn-sync', {taken_at:new Date().toISOString(), ...col, health});
 const {alert_keys, unmatched, ...sum} = r; console.log(JSON.stringify(sum), 'unmatched', unmatched.length);
 ```
 호출은 한 회차에 목록 2~3번(待入仓 1~2페이지 + 待发货 1페이지), 사이 6~10초. 고객·기사 정보는 콘솔에 찍지 않는다.
@@ -52,3 +56,12 @@ const {alert_keys, unmatched, ...sum} = r; console.log(JSON.stringify(sum), 'unm
 - **단계 `cn_stage`:** `SELLER_NOT_SHIPPED` · `NO_TRACE`(택배사 수거 전) · `IN_TRANSIT` · `NEAR_WAREHOUSE`(派送中) · `WAREHOUSE_ACCEPT` · `WAREHOUSE_PROCESS`(已安检待入库) · `ABNORMAL`(normal=false 또는 拒收·退回·破损·取消订单 등 문구).
 - **알림(key 한 번만, 이미 있으면 다시 안 만듦):** `cn_shipped`(판매처 새 발송) · `cn_near`(WAREHOUSE_PROCESS 로 막 바뀜) · `cn_abnormal` · `cn_seller_late`(구매 후 48시간 넘게 미발송) · `cn_stalled`(72시간 이상 문구 변화 없음). source `auto:cn_sync`.
 - **개인정보:** 최신 문구 원문에 택배 기사 이름·전화가 있을 수 있어 DB(`cn_last_text`·`purchase_package.last_text`)에 원문 그대로 저장한다(사용자 12-10 지시). 채팅·로그·응답·커밋에는 쓰지 않는다.
+
+## 호출·경고 기록 (taobao_health, 2026-12-10)
+사용자 12-10: "너무 자주 호출하지 말라는 신호이니 얼마나 나왔는지 세야 한다". 타오바오를 부른 횟수와 접속 이상(상태이상) 문구가 몇 번 나왔는지 서버가 센다 — **규칙이 아니라 기록**이다.
+- **저장:** 위 수집 코드가 호출마다 `{kind, ok, ret(앞 80자), count, ms}` 를 모아 `cn-sync`(또는 `jiyun-sync`)의 `health` 필드로 함께 보낸다. 접속 이상으로 중단되면 `POST /ops/taobao-health {rows, source}` 로 기록만 따로 보낸다. `health` 를 안 보내도 동기화는 그대로 동작한다.
+- **kind:** `jiyun_list`·`jiyun_detail`(집운 후 동기화 어댑터) · `cn_header`·`cn_inbound`·`cn_consign`(이 문서) · `page_open`(물류 화면 `pc-trade-logistics` 열기) · `warning`(PC·폰에서 `访问异常`·슬라이더·검증 화면을 만났을 때).
+- **jiyun-sync 어댑터:** `ops-check.md` 0-2절 코드는 2단계 문서 교체 때 같은 방식으로 `health` 를 모은다(`conso.list.query`=`jiyun_list`, `conso.order.detail.get`=`jiyun_detail`).
+- **화면 열기·경고 한 줄 기록 예:** `await POST('taobao-health', {rows:[{kind:'page_open', ok:true, count:1}], source:'routine'})`, `await POST('taobao-health', {rows:[{kind:'warning', ok:false, ret:'访问异常 물류 화면 17번째', note:'PC'}], source:'routine'})`.
+- **서버 판정:** 접속 이상 문구(`FAIL_SYS_USER_VALIDATE`·`RGV587`·`FAIL_SYS_ILLEGAL_ACCESS`·`被挤爆啦`·`punish`·`访问异常`·`滑块`·`x5secdata`·`验证`)가 응답 ret·note 에 있으면 risk 로 센다. 최근 24시간 risk ≥ 3회, 또는 수집(목록·헤더) 연속 2회 실패면 알림 `taobao_risk`(같은 날 1건).
+- **보기:** `GET /ops/taobao-health/summary?hours=24` — 종류별 호출·실패·접속 이상 수, 시간대별(KST) 막대용 배열, 마지막 접속 이상 시각, 직전 24시간 대비, 한 줄 요약(`line`: '타오바오 상태: 24시간 호출 N · 접속 이상 N').
