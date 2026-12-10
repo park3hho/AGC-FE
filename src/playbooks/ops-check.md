@@ -22,7 +22,7 @@
 
 - 로컬 서버 `http://127.0.0.1:8000`, 헤더 `X-API-Key` = `C:\Users\iwill\.agc\api_key` (값 출력 금지). `/ops/*` 는 API 키로 된다. 그 밖의 주문 API(`/orders` 등)는 지금처럼 agc-fe 탭 로그인 쿠키로 `fetch('/api/...')`. (키 파일을 못 읽으면 `/ops/*` 도 agc-fe 탭에서 `/api/ops/...`.)
 - **회차 모드 (비용 줄이기, 2026-11-19)**: 루틴 지시문 0단계에서 `GET /ops/check-mode` 가 full 일 때만 이 문서를 읽는다. full 조건(서버 계산): 급한 할 일(클레임·발주확인·네이버 발송지연·수입신고·취소 후속·구매·집운 결제 안내·송장, 안 알린 기한·재고) · 안 전한 알림 · 최근 55분 새 주문·클레임 중 하나라도 있으면 / 집운 결제 대기·출고 대기·수입신고 접수 전이 있으면 두 회차에 한 번(90분마다) / **강제 정식 점검은 하루 한 번 04:30 회차(사용자 11-19, 루틴 45분 격자) — 이 회차에는 10-1절 '주문 놓침 점검'도 한다(따로 돌던 04:00 루틴은 사용자 지시로 없앰고 여기로 합침, 11-19)**. 그 밖은 idle·skip(아무것도 안 하고 끝).
-  - **idle 회차도 중국 물류는 본다 (사용자 11-19)**: 루틴 지시문 0-A — tasks 의 cn_track(구매) 항목만 물류 화면에서 읽고, 판매처 발송·창고 입고·이상이 새로 보이면 그 회차를 정식 점검으로 올린다(쓰기는 정식 점검에서). skip(밤) 회차는 안 본다.
+  - **idle 회차도 중국 물류는 본다 (사용자 11-19)**: 루틴 지시문 0-A — (12-10 이후) 구매마다 물류 화면을 열지 않고 `cn-sync.md` 수집(집운 목록 mtop 2~3번) → `POST /ops/cn-sync` 로 서버가 판단한다. tasks 의 cn_sync_due 가 있으면 수집·전송하고, 서버가 판매처 새 발송·창고 입고 직전·이상 알림을 만들면 그 회차를 정식 점검으로 올린다. 물류 화면은 cn_exception 항목에만 연다.
   - 위험: 그 밖의 서버가 모르는 변화(유니패스 오류통보·旺旺 답)는 일이 없는 날엔 최대 하루 늦게 잡힐 수 있다. 그래서 정식 점검 회차에는 이 문서의 브라우저 확인(3·5·6·8·9절)을 빠짐없이 한다.
 - **서버 조회 실패 시(서버 꺼짐 · 500 · 연결 안 됨, 11-19 14:47 실제 있었음)**: 그 회차는 예전 방식으로 확인한다 — agc-fe 탭에서 `GET /api/orders?stage=received&include_test=true` · `?stage=processing` · `?stage=cancelled`, `GET /api/taobao-purchases`(cn_status ordered·shipped), `GET /api/jiyun-bundles?status=active`, `GET /api/jiyun-shipments`, `GET /api/import-declarations/pending` 을 직접 보고 아래 4~10절대로 처리. agc-fe 도 안 되면(`docker ps` 로 agc_app·agc_db 상태 확인) 마켓 API(0절)로 새 주문·클레임만 확인하고 "AGC 서버 다운 — {상태}"를 보고(알림 기록은 서버가 살아나면 다음 회차에). 알림 POST 가 실패하면 보고는 그대로 하되 다음 회차에 같은 내용이 다시 보고될 수 있음을 감수한다.
 - **시작: `GET /ops/tasks`** → items 를 priority 순서로 처리한다. type 별로 이 문서의 해당 절을 따른다:
@@ -32,7 +32,9 @@
   | confirm · naver_delay · purchase | 4 | 발주확인 API · `POST /ops/orders/{id}/mark {delay_requested_at}` · 구매 기록(stock_ids 있으면 재고 사용) |
   | import_decl · import_status | 8 | 신고 기록 POST/PATCH |
   | cancel_followup · refund_wait | 9 | 구매 `refund_status/refund_no` PATCH 또는 집운 재고 |
-  | cn_track | 5 | 구매 PATCH(cn_status · cn_last_text) · 소포 API |
+  | cn_sync_due | 5 | cn-sync.md 수집 → POST /ops/cn-sync (서버가 소포·단계·알림 저장) |
+  | cn_exception | 5 | 물류 화면 1건 열기(이상 소포·정체·미발송 지연·동기화 목록에 안 나옴) → 구매 PATCH(cn_status · cn_last_text) · 소포 API |
+  | cn_track (묶음 일부 입고) | 5 | 확인만 — 소포가 전부 입고될 때까지 결제 안내 금지 |
   | jiyun_pay_notice · jiyun_pay_wait | 6 | 안내 후 `POST /ops/bundles/{code}/notified` |
   | dispatch_check · invoice | 7 | 집운 PATCH · 마켓 발송처리 |
   | deadline | 10 | 알림 후 `POST /ops/orders/{id}/mark {deadline_stage}` |
@@ -50,7 +52,7 @@
 
 ## 0-2. 집운 동기화 (집운 결제 후 구간, 2026-11-19)
 
-> 집운 결제 **후**(拣货·출고·새 물류번호)는 타오바오 집운 JSON 으로 서버가 판단한다. 집운 결제 **전**(판매처 발송·창고 입고)은 JSON 이 없어서 5절대로 물류 화면을 본다.
+> 집운 결제 **후**(拣货·출고·새 물류번호)는 타오바오 집운 JSON 으로 서버가 판단한다. 집운 결제 **전**(판매처 발송·창고 입고)은 12-10 부터 집운 목록 mtop(待发货·待入仓)을 `cn-sync.md` 코드로 받아 `POST /ops/cn-sync` 로 서버가 판단한다. 5절의 물류 화면 열기는 cn_exception 에만 쓴다.
 > 서버는 타오바오에 로그인할 수 없으니, 결제용(ediopur01 · QVKDNMN3) 로그인 탭이 받아서 넘긴다. AI 는 JSON 을 해석하지 않고 전달만 한다.
 
 REPL 에서 그대로 (탭은 결제용 로그인일 때만 — 아니면 건너뜀):
@@ -59,19 +61,23 @@ REPL 에서 그대로 (탭은 결제용 로그인일 때만 — 아니면 건너
 const AK = (await fs.readFile('C:/Users/iwill/.agc/api_key','utf8')).trim();
 const SYNC = async (b) => (await fetch('http://127.0.0.1:8000/ops/jiyun-sync',{method:'POST',headers:{'X-API-Key':AK,'Content-Type':'application/json'},body:JSON.stringify(b)})).json();
 const jtab = await openTab('https://i.taobao.com/my_itaobao/consolidation?firstTab=WAIT_RECEIVE'); await sleep(4500);   // 로그인 계정 ediopur01 이어야 함(맨 위 닉네임)
+const HL = [];   // 호출 기록 → 서버 taobao_health (jiyun_list·jiyun_detail, 접속 이상 문구가 몇 번 나왔는지 센다, 12-10)
 const cardsAll = await jtab.evaluate(async () => {
-  const q = async (d) => (await window.lib.mtop.request({api:'mtop.alibaba.ovs.base.logstics.conso.list.query', v:'1.0', type:'GET', dataType:'json', data:Object.assign({siteCode:'KR',clientType:'TAOBAO_PC',channel:1,pageNo:1,pageSize:50}, d)})).data;
+  const H = [];
+  const q = async (d) => { const t0 = Date.now(); try { const r = await window.lib.mtop.request({api:'mtop.alibaba.ovs.base.logstics.conso.list.query', v:'1.0', type:'GET', dataType:'json', data:Object.assign({siteCode:'KR',clientType:'TAOBAO_PC',channel:1,pageNo:1,pageSize:50}, d)}); H.push({kind:'jiyun_list', ok:true, ret:JSON.stringify(r.ret||'').slice(0,80), ms:Date.now()-t0}); return r.data; } catch(e) { H.push({kind:'jiyun_list', ok:false, ret:JSON.stringify(e).slice(0,80), ms:Date.now()-t0}); throw e; } };
   const out = [];
   for (const d of [{firstQueryScene:'WAIT_RECEIVE',secondQueryScene:'IN_TRANSIT'},{firstQueryScene:'WAIT_COMBINE',secondQueryScene:'WAIT_PAY'}]) {   // 결제 후 운송 중 · 결제 전 대기
     for (let p=1;p<=4;p++){ const r = await q(Object.assign({},d,{pageNo:p})); (r.secondPackageCardVOList||r.firstPackageCardVOList||[]).forEach(c=>out.push(c)); if(!r.hasMore) break; } }
+  window.__H = H;
   return out.map(c=>({t:c.tradeCardVO.tradeOrderId, lp:c.lpOrderId, mail:c.mailNo, d:(c.latestTrackingNode||{}).trackingNodeDesc, dd:(c.latestTrackingNode||{}).trackingNodeDetailDesc, items:(c.tradeCardVO.itemVOList||[]).map(i=>i.subTradeOrderId)}));
 });
+HL.push(...(await jtab.evaluate(() => window.__H || [])));
 const byT = {}; for (const c of cardsAll) { const b = byT[c.t] ||= {t:c.t, lp:c.lp, mails:[], d:c.d, dd:c.dd, items:new Set()}; if (c.mail) b.mails.push(c.mail); c.items.forEach(i=>b.items.add(i)); if (!/仓库处理中|等待仓库|仓库已开始拣货/.test(c.d||'')) { b.d=c.d; b.dd=c.dd; } }
 const SKIP = new Set(['3317194272023028883']);   // 11-19 파손 소포 옛 거래
 const orders = Object.values(byT).filter(b=>!SKIP.has(b.t)).map(b=>{ const out = !/仓库处理中|等待仓库|仓库已开始拣货|待/.test(b.d||''); return {orderNum:b.t, statusDesc: out?'已出库':b.d, statusDetail: out?`${b.d||''} ${b.dd||''}`.slice(0,190):(b.dd||''), statusCode:'', packageCount:b.mails.length||null}; });   // 출고 이후 상태(出口清关完成·已抵港·本地物流揽收…)는 모두 '已出库'로 본다
-const mkDetails = async (ids) => { const o = {}; for (const id of ids) { const b = byT[id]; const dj = await jtab.evaluate(async (tid)=>{ try{ return (await window.lib.mtop.request({api:'mtop.alibaba.ovs.base.logstics.conso.order.detail.get', v:'1.0', type:'GET', dataType:'json', data:{siteCode:'KR',clientType:'TAOBAO_PC',channel:1,lang:'zh_CN',tradeId:tid}})).data; }catch(e){ return null } }, id); if(!dj) continue; const m = (dj.packageTab||[])[0]?.modules||{}; const mails = [...new Set([...(b.mails||[]), ...((b.dd||'').match(/物流单号为(\w+)/)||[]).slice(1)])]; o[id] = {lpNo:b.lp, mailNos:mails, firstStageOrders:[...b.items].map(x=>({orderNum:x})), statusDesc:b.d, statusDetail:b.dd, receiver:{name:(m.addressInfo?.contactInfo||'').replace(/\s+\+?\d[\d\-*()]*\s*$/,'').trim(), addr:m.addressInfo?.address||''}}; } return o; };
-let r = await SYNC({orders});
-if (r.need_detail?.length) { const details = await mkDetails(r.need_detail); r = await SYNC({orders, details}); }
+const mkDetails = async (ids) => { const o = {}; for (const id of ids) { const b = byT[id]; const t0 = Date.now(); const dj = await jtab.evaluate(async (tid)=>{ try{ return (await window.lib.mtop.request({api:'mtop.alibaba.ovs.base.logstics.conso.order.detail.get', v:'1.0', type:'GET', dataType:'json', data:{siteCode:'KR',clientType:'TAOBAO_PC',channel:1,lang:'zh_CN',tradeId:tid}})).data; }catch(e){ return null } }, id); HL.push({kind:'jiyun_detail', ok:!!dj, ret:dj?'':'null', ms:Date.now()-t0}); if(!dj) continue; const m = (dj.packageTab||[])[0]?.modules||{}; const mails = [...new Set([...(b.mails||[]), ...((b.dd||'').match(/物流单号为(\w+)/)||[]).slice(1)])]; o[id] = {lpNo:b.lp, mailNos:mails, firstStageOrders:[...b.items].map(x=>({orderNum:x})), statusDesc:b.d, statusDetail:b.dd, receiver:{name:(m.addressInfo?.contactInfo||'').replace(/\s+\+?\d[\d\-*()]*\s*$/,'').trim(), addr:m.addressInfo?.address||''}}; } return o; };
+let r = await SYNC({orders, health: HL});
+if (r.need_detail?.length) { const details = await mkDetails(r.need_detail); r = await SYNC({orders, details, health: HL.filter(h=>h.kind==='jiyun_detail')}); }
 if (r.need_trace?.length) { const traces = {}; for (const id of r.need_trace) traces[id] = ''; r = await SYNC({orders, details: {}, traces}); }   // 트레이스 슬라이더 때문에 출고 시각은 지금으로
 console.log(JSON.stringify({dispatched: r.dispatched, new_paid: r.new_paid, mismatch: r.mismatch, errors: r.errors}));
 await closeTab(jtab);
@@ -133,8 +139,8 @@ await closeTab(jtab);
 
 ## 5. 중국 내 배송 · 창고 입고
 
-tasks 의 cn_track(구매 cn_status ordered·shipped, 묶음 일부 입고)을 결제용 계정의 구매목록·물류 화면(`market.m.taobao.com/app/dinamic/pc-trade-logistics/home.html?orderId=`)에서 확인. 판매처 발송(운송장)·창고 입고가 새로 보이면 `PATCH /api/taobao-purchases/{id}` (cn_status shipped/arrived, cn_tracking_no, shipped_at/arrived_at — 화면의 실제 시각). **변화가 없어도 마지막 물류 문구는 `cn_last_text`(예: "已安检待入库 11-19 08:53")로 남긴다 — 메모에 물류 문구 목록을 적지 않는다.** PC 待集运 화면은 소포 목록이 안 보인다(앱 전용).
-- **소포가 여러 개("N个包裹", 包裹1·包裹2)면**: `PATCH /api/taobao-purchases/{id} {package_count:N}` + 소포마다 `POST /api/taobao-purchases/{id}/packages {tracking_no, courier, status:"shipped"|"arrived", shipped_at, arrived_at, last_text}` (처음 추가하면 구매에 있던 운송장이 소포 1 로 자동 등록). 입고되면 `PATCH /api/taobao-purchases/packages/{pid} {status:"arrived", arrived_at}`. 서버가 전부 입고됐을 때만 구매를 arrived 로 바꾼다(일부만이면 cn_status arrived PATCH 는 409). 메모 태그 "[추가 소포 …]"는 더 쓰지 않는다.
+**(12-10 교체) 구매마다 물류 화면을 열지 않는다.** 판매처 발송·중국 내 이동·창고 처리 단계는 서버가 `cn-sync.md` 수집(집운 목록 mtop 2~3번, 호출 사이 6~10초)을 받아 판단한다: tasks 의 `cn_sync_due`(마지막 동기화가 130분 넘음)가 있으면 수집 → `POST /ops/cn-sync {inbound, consign, health}` 한 번. 서버가 소포·단계·`cn_last_text`·`package_count`·`cn_status ordered→shipped` 를 저장하고 알림(`cn_shipped` 판매처 새 발송 · `cn_near` 창고 입고 직전 · `cn_abnormal` 이상 소포 · `cn_seller_late` 48시간 미발송 · `cn_stalled` 72시간 정체)을 만든다 — **루틴이 같은 내용을 따로 알림으로 올리지 않는다**(서버 알림만 보고 후보로). `arrived`(창고 입고) 확정은 서버가 하지 않는다.
+- **물류 화면(`market.m.taobao.com/app/dinamic/pc-trade-logistics/home.html?orderId=`)은 `cn_exception` 항목에만 연다** — 이상 소포(ABNORMAL) · 72시간 정체 · 48시간 넘은 미발송 · '동기화 목록에 안 나옴'(待入仓·待发货 어디에도 없음 = 창고에 이미 들어와 입고 처리를 기다리거나 누락일 수 있음). 항목마다 6~10초 간격, 소포마다 최신 줄만 읽고, 실제로 창고 입고(`顺利入库`)·서명이면 `PATCH /api/taobao-purchases/{id}` (cn_status arrived, arrived_at — 화면의 실제 시각). 화면을 열 때마다 `POST /ops/taobao-health {rows:[{kind:'page_open', ok:true, count:1}]}`, `访问异常`·슬라이더를 만나면 `{kind:'warning', ok:false, ret:문구}` 를 한 줄 기록하고 그 회차 남은 화면 열기는 멈춘다. PC 待集运 화면은 소포 목록이 안 보인다(앱 전용).- **소포가 여러 개("N个包裹", 包裹1·包裹2)면**: `PATCH /api/taobao-purchases/{id} {package_count:N}` + 소포마다 `POST /api/taobao-purchases/{id}/packages {tracking_no, courier, status:"shipped"|"arrived", shipped_at, arrived_at, last_text}` (처음 추가하면 구매에 있던 운송장이 소포 1 로 자동 등록). 입고되면 `PATCH /api/taobao-purchases/packages/{pid} {status:"arrived", arrived_at}`. 서버가 전부 입고됐을 때만 구매를 arrived 로 바꾼다(일부만이면 cn_status arrived PATCH 는 409). 메모 태그 "[추가 소포 …]"는 더 쓰지 않는다.
 
 ## 6. 집운 (묶음 기준)
 
@@ -271,3 +277,4 @@ where p.paid < po.price_cny*m.bq*m.quantity*0.9 or p.paid > po.price_cny*m.bq*m.
 - **고객 문의·A/S·수입신고 신고인 연락처는 010-7931-7429 (사용자 12-07 결정, 옛 번호 010-2560-1411 은 아무도 안 쓰는 번호)**: 마켓 상품 등록(쿠팡 afterServiceContactNumber·상품고시 '소비자상담관련 전화번호', 네이버 afterServiceTelephoneNumber·상품정보고시 customerServicePhoneNumber)·수입신고 신고인 연락처·상세 content 에 옛 번호를 넣지 않는다. 등록 스크립트(cp_base.py·nv_base.py·nv_group.py)는 이미 7931 이다(BE 710da8d). **이미 올라간 라이브 상품(네이버 그룹 약 630개·쿠팡 약 1,250개)은 12-09 21:2x 부터 일괄 교체 중**(진행 로그 BE\private\phone_fix_20261209\naver.log·coupang.log, 이전 값 백업 같은 폴더 naver_group_{그룹}.json·coupang_{상품}.json). 쿠팡 수정은 반드시 equested:true 로 PUT 한다(false 면 승인완료 → 임시저장으로 바뀐다), PUT 직후 5~30초는 상태가 임시저장·옛 번호로 보일 수 있으니 바로 이상으로 판정하지 말고 6초 간격으로 다시 읽는다. 승인반려 14건은 재심사를 유발하므로 그대로 둔다.
 - **집운 해상 EMS 번호는 한국 도착 전 조회 안 돼도 EMS 코드로 바로 등록한다 (사용자 12-09 승인 '등록해 그냥, 해보고 기다려봐') — 위 7절 '허위 송장 금지(LP 번호·조회 안 되는 번호는 넣지 않음)'의 예외**: 번호 형식이 영문2+숫자9+CN(LP…CN 포함)인 집운 해상 EMS 번호는 우체국 EMS 조회에 한국 도착 전까지 '정보 없음'이 정상이다. 쿠팡은 deliveryCompanyCode: EMS(우체국 EMS 코드표에 있음)로, 네이버는 발송처리 deliveryCompanyCode: EMS(커머스API 코드표의 EMS)로 등록한다. 12-09 22:4x 에 OR-261207-0001·0002·0005(쿠팡 EMS, DEPARTURE 확인)·OR-261206-0004(네이버 EMS, DELIVERING 확인) 4건이 성공했다. 거절되면 다른 코드 시도 금지·응답 보고. 투데이·CJ 번호는 기존대로. AGC 집운 기록 kr_courier 는 EMS 를 허용하지 않아(CJGLS·HANJIN·LOTTE·EPOST·KGB·TODAY 만) 비워 두고 memo 에 번호를 적는다(jiyun_shipment 직접 갱신, API 키 PATCH 는 403). 도착 시점(약 12-17~21)에 EMS 조회(service.epost.go.kr/trace.RetrieveEmsRigiTraceList.comm?POST_CODE=번호)에 이력이 뜨는지 한 번씩 확인하고, 안 뜨면 보고한다.
 - **점검 주기 변경 (사용자 12-10)**: 점검 루틴은 2시간마다, 낮 07·09·11·13·15·17·19·21시(KST)에만 돈다. 밤에는 돌리지 않는다. 그래서 하루 한 번 정식 점검(10-1 주문 놓침·10-2 매입가 어긋남)은 04:30 이 아니라 그날 첫 회차(07시대)에 한다. 서버 check-mode 도 같은 기준(RUN_EVERY_MIN 120·DAILY_FULL_H 7·새 주문 창 135분)으로 고쳤다. 쿠팡 발주확인·네이버 발송지연 같은 시한은 회차 사이에 새 주문이 최대 약 2시간(밤에는 최대 10시간) 기다릴 수 있다는 점을 감안해 처리한다.
+- **타오바오 호출·경고 기록 (12-10 사용자: '너무 자주 호출하지 말라는 신호이니 얼마나 나왔는지 세야 한다')**: 집운 동기화(0-2절)·cn-sync 수집 코드가 호출마다 소요 시간·ret 요약을 모아 health 로 함께 보내고, 물류 화면을 열 때(page_open)와 접속 이상·슬라이더를 만났을 때(warning)는 POST /ops/taobao-health 로 한 줄 남긴다. 서버가 접속 이상 문구를 세고, 24시간 3회 이상이거나 수집 연속 2회 실패면 알림 	aobao_risk 를 만든다(보고 후보). 이건 세기만 하는 기록이고 호출 규칙을 정하지 않는다. 보기: GET /ops/taobao-health/summary?hours=24. 상세는 cn-sync.md 맨 아래.
