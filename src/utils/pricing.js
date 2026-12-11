@@ -6,7 +6,12 @@
 //   마진율     = 차익 / salePrice
 // option: { priceCny, shippingCny } — shippingCny 가 null 이면(용량을 못 읽음) 계산하지 않는다
 // settings: { fxRate, fxMarkupPct, platformFeeRate, paymentFeeRate } — 문자열·숫자 모두 받음
-import { MARKET_PLATFORMS, NAVER_ADDON_LIMITS, SALE_PRICE_UNIT } from '@/constants/pricingConst'
+import {
+  CARD_FX_BUFFER,
+  MARKET_PLATFORMS,
+  NAVER_ADDON_LIMITS,
+  SALE_PRICE_UNIT,
+} from '@/constants/pricingConst'
 
 // 빈 값('' · null · undefined)은 NaN — 0 으로 착각하지 않게
 export const toNum = (v) => (v === '' || v == null ? NaN : Number(v))
@@ -58,6 +63,11 @@ export const calcOption = (option, salePrice, settings) => {
   return { totalCost, fee, profit, marginPct: (profit / sale) * 100 }
 }
 
+// 카드 결제 환차 보정 (2026-12-11) — 100원 올림한 정책가에 ×CARD_FX_BUFFER 하고 다시 올림.
+// 12-11 일괄 인상(현재가 × 1.015, 100원 올림)과 같은 결과가 되도록 이미 올림한 값에 곱한다.
+export const withCardFxBuffer = (price) =>
+  Math.ceil((price * CARD_FX_BUFFER) / SALE_PRICE_UNIT - 1e-9) * SALE_PRICE_UNIT
+
 // "차익으로 맞추기" 역산 — 목표 차익을 내는 판매가 (SALE_PRICE_UNIT 단위 올림)
 // salePrice = ceil((원가 + 배송비 + 목표차익) / (1 − 수수료율) / 단위) × 단위
 // 계산 불가(수수료율 ≥ 100%, 설정·배송비 부족, 결과 ≤ 0)면 null
@@ -71,7 +81,7 @@ export const salePriceForProfit = (option, targetProfit, settings) => {
   const raw = (cost + target) / (1 - rate)
   // 부동소수 오차로 19900.0000001 → 20000 이 되지 않게 아주 작은 값을 빼고 올림
   const price = Math.ceil(raw / SALE_PRICE_UNIT - 1e-9) * SALE_PRICE_UNIT
-  return price > 0 ? price : null
+  return price > 0 ? withCardFxBuffer(price) : null
 }
 
 // "목표 마진으로 맞추기" 역산 — 차익/판매가 = 목표 마진율이 되는 판매가 (SALE_PRICE_UNIT 단위 올림)
@@ -86,7 +96,7 @@ export const salePriceForMargin = (option, targetMarginPct, settings) => {
   const denom = 1 - totalFeeRate(settings) / 100 - margin / 100
   if (!(denom > 0)) return null
   const price = Math.ceil(cost / denom / SALE_PRICE_UNIT - 1e-9) * SALE_PRICE_UNIT
-  return price > 0 ? price : null
+  return price > 0 ? withCardFxBuffer(price) : null
 }
 
 // 네이버 옵션 추가금 허용 범위 (원) — 대표가 기준 (NAVER_ADDON_LIMITS). min 은 0 이하(차감)

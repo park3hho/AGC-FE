@@ -38,6 +38,11 @@ export const NAVER_ADDON_LIMITS = [
 // 판매가 단위 (원) — 입력 step, "차익으로 맞추기" 올림 단위
 export const SALE_PRICE_UNIT = 100
 
+// 카드 결제 환차 보정 (2026-12-11 사용자 지시: "즈푸바오 잔액결제에서 카드값(알리페이 연동 카드)으로 바꾼 게 1% 넘게 나가니까, 반영해서 기존 판매 가격에서 1.5%씩 다 올려라.")
+// 쿠팡·네이버 판매가 = 100원 올림한 정책가 × CARD_FX_BUFFER 를 다시 100원 올림 (utils/pricing.js withCardFxBuffer).
+// 정본은 BE core/pricing_config.CARD_FX_BUFFER — 값을 바꾸면 같이 바꾼다. 매입가·환율·fxMarkupPct 는 그대로(이중으로 오름).
+export const CARD_FX_BUFFER = 1.015
+
 // 일괄 적용 방식 — unit: 입력칸 단위, initial: 방식을 바꿀 때 넣어 주는 값
 // 목표 차익으로 맞출 때 마진율 바닥(%) — 차익을 맞춘 판매가의 마진이 이보다 낮으면 이 마진이 되게 올린다
 // (묶음처럼 비싼 옵션은 2,000원 차익이 마진 5% 아래가 된다, 2026-10-26 사용자 결정)
