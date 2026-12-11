@@ -1326,13 +1326,13 @@ export default function OrderReceivePage() {
             })()}
           </div>
           {error && <p className={`form-error ${styles.pad}`}>{error}</p>}
-          {/* 완료 탭 — 정산 4단계 (배송완료 · 구매확정 · 정산 70% · 정산완료) + 단계별 받을 돈 (2026-11-11) */}
+          {/* 완료 탭 — 정산 단계 (배송완료 · 구매확정 · 정산 70% · 정산 90% · 정산완료, 서로 겹치지 않음) + 단계별 받을 돈 (2026-11-11) */}
           {stage === 'done' && data && (
             <div className={styles.settleChips} role="group" aria-label="정산 단계로 걸러보기">
               {[{ key: 'all', label: '전체' }, ...SETTLE_STAGES].map((s) => {
                 const list =
                   s.key === 'all' ? data.items : data.items.filter((o) => o.settle?.stage === s.key)
-                if (s.key === 'fast90' && !list.length && settleF !== 'fast90') return null // 빠른정산 끄면 칸 없음
+                if (s.key === 'paid90' && !list.length && settleF !== 'paid90') return null // 빠른정산 끄면 칸 없음
                 const sum = list.reduce((a, o) => a + settleRemain(o), 0)
                 return (
                   <button

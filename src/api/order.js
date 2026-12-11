@@ -29,7 +29,7 @@ const toOrder = (o) => ({
       }
     : null,
   settlementDate: o.settlement_date || null,
-  // 정산 단계 (완료 주문만, 2026-11-11) — stage: delivered(구매확정 대기) · decided(정산 대기) · paid70(쿠팡 30% 유보 대기) · fast90(쿠팡 빠른정산 90% 받음 · 잔액 10% 대기) · paid
+  // 정산 단계 (완료 주문만, 2026-11-11) — stage: delivered(구매확정 대기) · decided(정산 대기) · paid70(쿠팡 30% 유보 대기) · paid90(쿠팡 빠른정산 90% 입금 예상 · 잔액 10% 대기) · paid
   settle: o.settle
     ? {
         stage: o.settle.stage,
@@ -38,7 +38,7 @@ const toOrder = (o) => ({
         finalOn: o.settle.final_on,
         paidOn: o.settle.paid_on,
         amount: o.settle.amount,
-        // 쿠팡 빠른정산 90% (예상, 2026-12-12) — state: scheduled(입금 예정) · received(90% 받음 · 잔액 대기) · settled(끝)
+        // 쿠팡 빠른정산 90% (예상, 2026-12-12) — state: scheduled(구매확정 당일 · 입금 예정) · received(90% 입금 예상 · 잔액 대기) · settled(끝)
         fast90: o.settle.fast90
           ? {
               amount: o.settle.fast90.amount,
