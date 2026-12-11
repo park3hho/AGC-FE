@@ -233,6 +233,14 @@ export default function SalesPage() {
             value={t && t.lines ? won(t.profit / t.lines) : '-'}
             sub={t && t.lines ? `건당 매출 ${won(t.revenue / t.lines)}` : ''}
           />
+          {t && (t.fastReceived > 0 || t.fastBalance > 0) && (
+            <Kpi
+              label="빠른정산 90% 받음 (예상)"
+              value={man(t.fastReceived)}
+              sub={`잔액 10% 대기 ${won(t.fastBalance)} · 쿠팡`}
+              tone="success"
+            />
+          )}
           {forecast != null && (
             <Kpi
               label="이번 달 예상 이익"

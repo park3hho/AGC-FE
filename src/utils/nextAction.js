@@ -72,6 +72,8 @@ export const NEXT = {
   // 정산 단계 (2026-11-11) — 구매확정 → (쿠팡) 정산 70% → 정산완료. BE order.settle.stage
   decided: { label: '구매확정 · 정산 대기', tone: 'success', group: 'wait_settle', kind: 'wait' },
   settle_70: { label: '정산 70% 받음 · 30% 대기', tone: 'success', group: 'wait_final', kind: 'wait' },
+  // 쿠팡 빠른정산 (2026-12-12) — 구매확정 다음 날 90% 먼저 입금(예상) · 나머지 10%는 기존 정산일
+  settle_fast90: { label: '빠른정산 90% 받음 · 잔액 10% 대기', tone: 'success', group: 'wait_fast', kind: 'wait' },
   settled: { label: '정산완료', tone: 'success', group: null, kind: 'none' },
 }
 
@@ -104,7 +106,12 @@ export const WAIT_GROUPS = [
     label: '배송완료 · 구매확정 대기',
     sub: '고객이 받음 · 구매확정(자동 포함) 되면 정산',
   },
-  { key: 'wait_settle', label: '구매확정 · 정산 대기', sub: '정산 예정일에 들어옴 (쿠팡은 70% 먼저)' },
+  { key: 'wait_settle', label: '구매확정 · 정산 대기', sub: '정산 예정일에 들어옴 (쿠팡은 빠른정산 90%가 구매확정 다음 날 먼저, 끄면 70%)' },
+  {
+    key: 'wait_fast',
+    label: '쿠팡 빠른정산 90% 받음 · 잔액 10% 대기',
+    sub: '90%는 셀러월렛에 들어옴(예상) · 나머지 10%는 기존 정산일에 들어옴',
+  },
   { key: 'wait_final', label: '쿠팡 30% 유보 대기', sub: '70%는 받음 · 나머지 30% 지급예정일에 들어옴' },
 ]
 
@@ -112,6 +119,7 @@ export const WAIT_GROUPS = [
 export const SETTLE_STAGES = [
   { key: 'delivered', label: '배송완료', sub: '구매확정 대기' },
   { key: 'decided', label: '구매확정', sub: '정산 대기' },
+  { key: 'fast90', label: '빠른정산 90%', sub: '쿠팡 잔액 10% 대기 (예상)' },
   { key: 'paid70', label: '정산 70%', sub: '쿠팡 30% 대기' },
   { key: 'paid', label: '정산완료', sub: '끝' },
 ]
@@ -121,12 +129,19 @@ export function settleRemain(o) {
   const amt = o?.settle?.amount ?? o?.amount?.settlement ?? 0
   if (o?.settle?.stage === 'paid') return 0
   if (o?.settle?.stage === 'paid70') return Math.round(amt * 0.3)
+  if (o?.settle?.stage === 'fast90') return o.settle.fast90?.balance ?? Math.round(amt * 0.1)
   return amt
 }
 export function settleText(o) {
   const s = o?.settle
   if (!s) return ''
-  if (s.stage === 'decided') return s.dueOn ? `${md(s.dueOn)} 정산 예정` : ''
+  if (s.stage === 'fast90')
+    return `90% ${md(s.fast90?.expectedOn)} 받음(예상) · 잔액 ${md(s.fast90?.balanceDueOn)} 예정`
+  if (s.stage === 'decided') {
+    const f = s.fast90 // 빠른정산 90% 아직 안 들어옴 — 입금 예정일 (예상)
+    if (f?.state === 'scheduled') return `빠른정산 90% ${md(f.expectedOn)} 입금 예상`
+    return s.dueOn ? `${md(s.dueOn)} 정산 예정` : ''
+  }
   if (s.stage === 'paid70') return s.finalOn ? `30% ${md(s.finalOn)} 예정` : ''
   if (s.stage === 'paid') return s.paidOn ? `${md(s.paidOn)} 받음` : ''
   return ''
@@ -199,7 +214,10 @@ export function nextAction(order, extra) {
     const st = order.settle?.stage
     if (st === 'paid') return { ...pick('settled'), info: settleText(order) }
     if (st === 'paid70') return { ...pick('settle_70'), info: settleText(order) }
-    if (st === 'decided' || (!st && isPurchaseDecided(order))) return { ...pick('decided'), info: settleText(order) }
+    if (st === 'fast90') return { ...pick('settle_fast90'), info: settleText(order) }
+    // 모르는 stage(delivered 아님)는 '구매확정 · 정산 대기'로 안전하게 폴백
+    if (st === 'decided' || (st && st !== 'delivered') || (!st && isPurchaseDecided(order)))
+      return { ...pick('decided'), info: settleText(order) }
     return pick('decide_wait')
   }
   if (['mismatch', 'missing'].includes(order.pcccStatus)) return pick('pccc')

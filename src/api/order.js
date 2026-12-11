@@ -29,7 +29,7 @@ const toOrder = (o) => ({
       }
     : null,
   settlementDate: o.settlement_date || null,
-  // 정산 단계 (완료 주문만, 2026-11-11) — stage: delivered(구매확정 대기) · decided(정산 대기) · paid70(쿠팡 30% 유보 대기) · paid
+  // 정산 단계 (완료 주문만, 2026-11-11) — stage: delivered(구매확정 대기) · decided(정산 대기) · paid70(쿠팡 30% 유보 대기) · fast90(쿠팡 빠른정산 90% 받음 · 잔액 10% 대기) · paid
   settle: o.settle
     ? {
         stage: o.settle.stage,
@@ -38,6 +38,17 @@ const toOrder = (o) => ({
         finalOn: o.settle.final_on,
         paidOn: o.settle.paid_on,
         amount: o.settle.amount,
+        // 쿠팡 빠른정산 90% (예상, 2026-12-12) — state: scheduled(입금 예정) · received(90% 받음 · 잔액 대기) · settled(끝)
+        fast90: o.settle.fast90
+          ? {
+              amount: o.settle.fast90.amount,
+              expectedOn: o.settle.fast90.expected_on,
+              state: o.settle.fast90.state,
+              balance: o.settle.fast90.balance,
+              balanceDueOn: o.settle.fast90.balance_due_on,
+              estimated: !!o.settle.fast90.estimated,
+            }
+          : null,
       }
     : null,
   // 처리 단계 진행 위치 (목록만) — { step 0~3, label '타오바오 구매'·'판매처 발송'·'집운 입고'·'국제 발송', total 4 } · 없으면 null

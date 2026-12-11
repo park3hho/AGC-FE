@@ -226,6 +226,42 @@ export default function OrderMoney({
               })()}
           </span>
         </div>
+        {/* 쿠팡 빠른정산 90% (예상, 2026-12-12) — 90% 먼저 · 잔액 10% 따로. 쿠팡 API 에 선지급 정보가 없어 계산값 */}
+        {!cancelled && o.settle?.fast90 && (
+          <>
+            <div className={styles.mRow}>
+              <span className={styles.mLabel}>빠른정산 90% (예상)</span>
+              <span className={styles.mVal}>
+                {formatWon(o.settle.fast90.amount)}
+                <small
+                  className={`${styles.adLine} ${styles[o.settle.fast90.state === 'scheduled' ? 'ad_info' : 'ad_success']}`}
+                  title="쿠팡 API 에 선지급 내역이 없어 구매확정 다음 날 기준으로 계산했어요. 실제 입금액·일자는 광고비 공제·영업일에 따라 달라질 수 있어요."
+                >
+                  <i className={styles.adDot} />
+                  {o.settle.fast90.state === 'scheduled'
+                    ? `${o.settle.fast90.expectedOn.slice(5)} 입금 예상`
+                    : `${o.settle.fast90.expectedOn.slice(5)} 받음(예상)`}
+                </small>
+              </span>
+            </div>
+            <div className={styles.mRow}>
+              <span className={styles.mLabel}>잔액 10%</span>
+              <span className={styles.mVal}>
+                {formatWon(o.settle.fast90.balance)}
+                <small
+                  className={`${styles.adLine} ${styles[o.settle.fast90.state === 'settled' ? 'ad_success' : 'ad_weak']}`}
+                >
+                  <i className={styles.adDot} />
+                  {o.settle.fast90.state === 'settled'
+                    ? '정산 완료'
+                    : o.settle.fast90.balanceDueOn
+                      ? `${o.settle.fast90.balanceDueOn.slice(5)} 예정 · 대기`
+                      : '대기'}
+                </small>
+              </span>
+            </div>
+          </>
+        )}
 
         <div className={styles.mHead}>나간 돈 (원가)</div>
         <CutRow

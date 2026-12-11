@@ -13,6 +13,8 @@ const sum = (s) => ({
   profit: s.profit,
   marginPct: s.margin_pct,
   estimatedLines: s.estimated_lines,
+  fastReceived: s.fast_received || 0, // 쿠팡 빠른정산으로 먼저 받은 90% 합계 (예상, 2026-12-12)
+  fastBalance: s.fast_balance || 0, // 그 주문들의 잔액 10% 합계 (기존 정산일 대기)
 })
 
 export const getSalesSummary = async ({ from, to } = {}) => {

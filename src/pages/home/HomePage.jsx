@@ -272,7 +272,7 @@ export default function HomePage() {
       if (!list?.length) continue
       // 정산 대기 묶음은 받을 돈도 (2026-11-11)
       const money =
-        g.key === 'wait_settle' || g.key === 'wait_final'
+        g.key === 'wait_settle' || g.key === 'wait_final' || g.key === 'wait_fast'
           ? list.reduce((a, o) => a + settleRemain(o), 0)
           : 0
       orderWaits.push({

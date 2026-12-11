@@ -1332,6 +1332,7 @@ export default function OrderReceivePage() {
               {[{ key: 'all', label: '전체' }, ...SETTLE_STAGES].map((s) => {
                 const list =
                   s.key === 'all' ? data.items : data.items.filter((o) => o.settle?.stage === s.key)
+                if (s.key === 'fast90' && !list.length && settleF !== 'fast90') return null // 빠른정산 끄면 칸 없음
                 const sum = list.reduce((a, o) => a + settleRemain(o), 0)
                 return (
                   <button
