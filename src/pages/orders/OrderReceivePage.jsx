@@ -1343,7 +1343,8 @@ export default function OrderReceivePage() {
                     title={s.sub}
                   >
                     {s.label} <b>{list.length}</b>
-                    {s.key !== 'all' && s.key !== 'paid' && sum > 0 && (
+                    {/* 전체 = 단계별 받을 돈 합 (2026-12-10 사용자) */}
+                    {s.key !== 'paid' && sum > 0 && (
                       <small>{formatWon(sum)}</small>
                     )}
                   </button>
