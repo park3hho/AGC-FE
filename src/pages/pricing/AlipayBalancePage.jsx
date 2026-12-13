@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 
 import { addAlipayTopup, deleteAlipayTopup, getAlipayLedger } from '@/api/alipay'
 import PageHeader from '@/components/common/PageHeader'
+import Pager from '@/components/common/Pager'
 import Section from '@/components/common/Section'
 import SectionTabs, { useSectionTabs } from '@/components/common/SectionTabs'
+import { usePagedRows } from '@/hooks/usePagedRows'
 import styles from './AlipayBalance.module.css'
 
 const won = (n) => `${Math.round(Number(n) || 0).toLocaleString('ko-KR')}원`
@@ -101,6 +103,10 @@ export default function AlipayBalancePage() {
   const items = data.items || []
   const shortAny = items.some((s) => Number(s.short_cny) > 0)
 
+  // 스크롤 대신 페이지 넘김 (2026-12-13)
+  const lpg = usePagedRows(lots, { fallback: 44 })
+  const spg = usePagedRows(items, { fallback: 44 })
+
   return (
     <main className="page-flat">
       <PageHeader
@@ -161,7 +167,7 @@ export default function AlipayBalancePage() {
               {busy ? '저장 중…' : '충전 기록'}
             </button>
             <span className={styles.label}>
-              {preview ? `1위안 = ${preview}원` : '위안과 원화를 넣으면 환율이 나와요'}
+              {preview ? `1위안 = ${preview}원` : '위안 · 원화 입력 시 환율 표시'}
             </span>
           </form>
         </div>
@@ -176,19 +182,21 @@ export default function AlipayBalancePage() {
           id="lots"
           sub={`${lots.length}건 · 남은 위안`}
           flush
-          fill
+          fill="stretch"
+          bodyRef={lpg.ref}
+          footer={<Pager {...lpg.pager} unit="건" />}
           className={tabs.hide('lots')}
         >
           <div className={styles.list}>
-            <div className={`${styles.line} ${styles.head}`}>
+            <div className={`${styles.line} ${styles.head}`} data-fit-head>
               <span>충전 시각</span>
               <span>위안</span>
               <span>환율</span>
               <span>남음</span>
               <span />
             </div>
-            {lots.map((t) => (
-              <div key={t.id} className={styles.line} title={t.memo || ''}>
+            {lpg.visible.map((t) => (
+              <div key={t.id} data-fit-row className={styles.line} title={t.memo || ''}>
                 <span>
                   {kst(t.topped_at)}
                   {t.is_opening && <em className={styles.tag}>기초 잔액</em>}
@@ -206,7 +214,7 @@ export default function AlipayBalancePage() {
                 </span>
               </div>
             ))}
-            {lots.length === 0 && <p className={styles.empty}>충전 기록이 없어요</p>}
+            {lots.length === 0 && <p className={styles.empty}>충전 기록 없음</p>}
           </div>
         </Section>
 
@@ -215,26 +223,33 @@ export default function AlipayBalancePage() {
           id="spends"
           sub={`${items.length}건 · 오래된 충전부터`}
           flush
-          fill
+          fill="stretch"
+          bodyRef={spg.ref}
+          footer={<Pager {...spg.pager} unit="건" />}
           className={tabs.hide('spends')}
         >
           <div className={styles.list}>
-            <div className={`${styles.line2} ${styles.head}`}>
+            <div className={`${styles.line2} ${styles.head}`} data-fit-head>
               <span>결제 시각</span>
               <span>내용</span>
               <span>위안</span>
               <span>원화</span>
               <span>차감액 (위안 × 환율)</span>
             </div>
-            {items.map((s) => (
-              <div key={s.id} className={styles.line2}>
+            {spg.visible.map((s) => (
+              <div key={s.id} data-fit-row className={styles.line2}>
                 <span>{kst(s.spent_at)}</span>
                 <span>
                   <i className={styles.kind}>{KIND[s.kind] || s.kind}</i> {s.label}
                 </span>
                 <span>{yuan(s.cny)}</span>
                 <span>{s.krw != null ? won(s.krw) : '-'}</span>
-                <span className={styles.alloc}>
+                <span
+                  className={styles.alloc}
+                  title={(s.allocations || [])
+                    .map((a) => `${yuan(a.cny)} × ${rate2(a.rate)}`)
+                    .join(' + ')}
+                >
                   {(s.allocations || [])
                     .map((a) => `${yuan(a.cny)} × ${rate2(a.rate)}`)
                     .join(' + ') || '-'}
@@ -244,9 +259,7 @@ export default function AlipayBalancePage() {
                 </span>
               </div>
             ))}
-            {items.length === 0 && (
-              <p className={styles.empty}>장부 시작 뒤 잔액 결제가 아직 없어요</p>
-            )}
+            {items.length === 0 && <p className={styles.empty}>장부 시작 뒤 잔액 결제 없음</p>}
           </div>
         </Section>
       </div>

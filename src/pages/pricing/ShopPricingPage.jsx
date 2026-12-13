@@ -132,7 +132,7 @@ export default function ShopPricingPage() {
         {!data && !error && <p className={styles.empty}>불러오는 중</p>}
         {data && (
           <div className={styles.table} role="table" aria-label="자사몰 판매가">
-            <div className={`${styles.row} ${styles.head}`} role="row">
+            <div className={`${styles.row} ${styles.head}`} role="row" data-fit-head>
               <span>제품 · 옵션</span>
               <span className={styles.num}>구매 원가</span>
               <span
@@ -192,6 +192,7 @@ export default function ShopPricingPage() {
                           key={x.option_id}
                           className={`${styles.row} ${styles.orow}`}
                           role="row"
+                          data-fit-row
                         >
                           <span className={styles.opt}>
                             {x.option || '-'}

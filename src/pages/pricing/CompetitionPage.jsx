@@ -3,7 +3,9 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import { getCompetitorQueue, getCompetitors } from '@/api/competitor'
 import PageHeader from '@/components/common/PageHeader'
+import Pager from '@/components/common/Pager'
 import Section from '@/components/common/Section'
+import { usePagedRows } from '@/hooks/usePagedRows'
 import styles from './Competition.module.css'
 
 const PLATFORMS = [
@@ -182,6 +184,10 @@ export default function CompetitionPage() {
       )
   }, [all, verdict, q])
 
+  // 스크롤 대신 페이지 넘김 (2026-12-13)
+  const pg = usePagedRows(rows, { fallback: 54, reset: [pf, verdict, q] })
+  const qpg = usePagedRows(qrows, { fallback: 54, reset: [pf, group, q] })
+
   return (
     <main className="page-flat">
       <PageHeader
@@ -294,12 +300,14 @@ export default function CompetitionPage() {
             `${qrows.length}줄 · 점수 높은 순으로 점검 (점수에 마우스를 올리면 내역) · 저장하면 사유가 풀려요 · ${queue.generatedAt?.slice(5) || ''} 기준`
           }
           flush
-          fill
+          fill="stretch"
+          bodyRef={qpg.ref}
+          footer={<Pager {...qpg.pager} unit="줄" />}
         >
           {!queue && !error && <p className={styles.empty}>불러오는 중…</p>}
-          {queue && qrows.length === 0 && <p className={styles.empty}>조건에 맞는 줄이 없어요</p>}
+          {queue && qrows.length === 0 && <p className={styles.empty}>조건에 맞는 줄 없음</p>}
           {qrows.length > 0 && (
-            <QueueTable rows={qrows} onOpen={(id) => navigate(`/pricing/${id}`)} />
+            <QueueTable rows={qpg.visible} onOpen={(id) => navigate(`/pricing/${id}`)} />
           )}
         </Section>
       )}
@@ -310,12 +318,14 @@ export default function CompetitionPage() {
           id="list"
           sub={data && `${rows.length}개${lastChecked ? ` · 마지막 점검 ${kst(lastChecked)}` : ''}`}
           flush
-          fill
+          fill="stretch"
+          bodyRef={pg.ref}
+          footer={<Pager {...pg.pager} unit="개" />}
         >
-          {data && rows.length === 0 && <p className={styles.empty}>조건에 맞는 제품이 없어요</p>}
+          {data && rows.length === 0 && <p className={styles.empty}>조건에 맞는 제품 없음</p>}
           {rows.length > 0 && (
             <div className={styles.table} role="table" aria-label="최저가 경쟁">
-              <div className={`${styles.row} ${styles.head}`} role="row">
+              <div className={`${styles.row} ${styles.head}`} role="row" data-fit-head>
                 <span role="columnheader">제품 · 비교 옵션</span>
                 <span role="columnheader" className={styles.num}>
                   최소가
@@ -332,7 +342,7 @@ export default function CompetitionPage() {
                 </span>
                 <span role="columnheader">판정</span>
               </div>
-              {rows.map((it) => {
+              {pg.visible.map((it) => {
                 const m = it.p.main
                 const c = m.competitor
                 const diff =
@@ -341,6 +351,7 @@ export default function CompetitionPage() {
                   <div
                     key={it.product.id}
                     role="row"
+                    data-fit-row
                     tabIndex={0}
                     className={styles.row}
                     onClick={() => navigate(`/pricing/${it.product.id}`)}
@@ -445,7 +456,7 @@ const EXCLUDED = { skip: '보류 중', user_check: '사람 확인 기다림', fr
 function QueueTable({ rows, onOpen }) {
   return (
     <div className={styles.table} role="table" aria-label="확인 대기열">
-      <div className={`${styles.qrow} ${styles.head}`} role="row">
+      <div className={`${styles.qrow} ${styles.head}`} role="row" data-fit-head>
         <span
           role="columnheader"
           className={styles.num}
@@ -475,6 +486,7 @@ function QueueTable({ rows, onOpen }) {
           <div
             key={`${it.productId}-${it.optionId ?? 'base'}`}
             role="row"
+            data-fit-row
             tabIndex={0}
             className={`${styles.qrow} ${it.excluded ? styles.skipped : ''}`}
             onClick={() => onOpen(it.productId)}

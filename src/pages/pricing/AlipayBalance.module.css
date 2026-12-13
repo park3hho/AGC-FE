@@ -127,3 +127,12 @@
     display: none;
   }
 }
+
+/* 줄 높이 고정 — 페이지 넘김 줄 수 계산용 (2026-12-13) */
+.line > *,
+.line2 > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
