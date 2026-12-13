@@ -5,6 +5,7 @@ import { getOpsAlerts, getOpsTasks, resolveOpsAlert } from '@/api/ops'
 import PageHeader from '@/components/common/PageHeader'
 import Pager from '@/components/common/Pager'
 import Section from '@/components/common/Section'
+import SectionTabs, { useSectionTabs } from '@/components/common/SectionTabs'
 import { usePagedRows } from '@/hooks/usePagedRows'
 import styles from './Ops.module.css'
 
@@ -83,6 +84,11 @@ function OrderLinks({ codes, onOpen }) {
 // 운영 › 오늘 할 일 — 섹션: 할 일 · AI 알림 (2026-11-19, 30분 점검 규칙화)
 // 할 일은 서버가 DB 로 계산한 것(GET /ops/tasks), 알림은 AI 점검·서버 자동 처리가 남긴 것(GET /ops/alerts).
 // AI 는 이 두 목록을 읽고 일한다 — 사람도 같은 목록을 본다.
+const OPS_TABS = [
+  { id: 'tasks', name: '할 일' },
+  { id: 'alerts', name: 'AI 알림' },
+]
+
 export default function OpsPage() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
@@ -155,6 +161,8 @@ export default function OpsPage() {
     }
   }
 
+  // 모바일은 한 화면에 한 섹션 (위 탭)
+  const secTabs = useSectionTabs(OPS_TABS)
   // 스크롤 대신 페이지 넘김 (2026-12-13 전 화면 개편)
   const taskPg = usePagedRows(taskRows, { fallback: 64, reset: [tg, ttype] })
   const alertPg = usePagedRows(alerts?.items, { fallback: 110, reset: [ao, akind] })
@@ -177,11 +185,13 @@ export default function OpsPage() {
         }
       />
       {error && <p className="form-error">{error}</p>}
+      <SectionTabs {...secTabs} />
 
       <div className={`fit-row ${styles.split}`}>
         <Section
           name="할 일"
           id="tasks"
+          className={secTabs.hide('tasks')}
           sub={
             tasks &&
             `${taskRows.length}건${tasks.generatedAt ? ` · ${kst(tasks.generatedAt)} 계산` : ''}`
@@ -251,6 +261,7 @@ export default function OpsPage() {
         <Section
           name="AI 알림"
           id="alerts"
+          className={secTabs.hide('alerts')}
           sub={alerts && `${alerts.items.length}건 · AI 점검·서버 자동 처리가 남긴 것`}
           flush
           fill="stretch"
