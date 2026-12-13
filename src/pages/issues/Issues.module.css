@@ -13,7 +13,7 @@
 }
 .row {
   display: grid;
-  grid-template-columns: 96px 88px minmax(200px, 1.4fr) minmax(200px, 1.2fr) 110px minmax(160px, 1fr);
+  grid-template-columns: 96px 88px minmax(0, 1.4fr) minmax(0, 1.2fr) 110px minmax(0, 1fr);
   gap: var(--space-3);
   align-items: center;
   padding: 0 var(--space-4);
@@ -30,6 +30,7 @@
   font-variant-numeric: tabular-nums;
 }
 .target,
+.detail,
 .memo {
   min-width: 0;
   overflow: hidden;
@@ -91,4 +92,51 @@
 .empty {
   padding: var(--space-4);
   color: var(--color-text-sub);
+}
+
+/* 모바일 — 표 대신 쌓은 줄 (가로 넘침 없음, 2026-12-13) */
+@media (max-width: 768px) {
+  .head {
+    display: none;
+  }
+  .row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'time kind st'
+      'target target target'
+      'detail detail detail'
+      'memo memo memo';
+    row-gap: 2px;
+    height: auto;
+    padding: 8px var(--space-4);
+  }
+  .time {
+    grid-area: time;
+    color: var(--color-text-weak);
+    font-size: 12px;
+  }
+  .kind {
+    grid-area: kind;
+    font-size: 12px;
+  }
+  .stCell {
+    grid-area: st;
+  }
+  .target {
+    grid-area: target;
+    font-weight: 600;
+  }
+  .detail {
+    grid-area: detail;
+    color: var(--color-text-sub);
+    font-size: 12px;
+  }
+  .memo {
+    grid-area: memo;
+    font-size: 12px;
+  }
+  .filters select {
+    width: auto;
+    flex: 1;
+  }
 }

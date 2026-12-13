@@ -3,7 +3,9 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import { getOpsAlerts, getOpsTasks, resolveOpsAlert } from '@/api/ops'
 import PageHeader from '@/components/common/PageHeader'
+import Pager from '@/components/common/Pager'
 import Section from '@/components/common/Section'
+import { usePagedRows } from '@/hooks/usePagedRows'
 import styles from './Ops.module.css'
 
 // 할 일 묶음 · 알림 등급 — 색 점 + 글자 (DESIGN §4.2-9)
@@ -153,6 +155,10 @@ export default function OpsPage() {
     }
   }
 
+  // 스크롤 대신 페이지 넘김 (2026-12-13 전 화면 개편)
+  const taskPg = usePagedRows(taskRows, { fallback: 64, reset: [tg, ttype] })
+  const alertPg = usePagedRows(alerts?.items, { fallback: 110, reset: [ao, akind] })
+
   const refresh = () => {
     setError('')
     loadTasks()
@@ -181,9 +187,11 @@ export default function OpsPage() {
             `${taskRows.length}건${tasks.generatedAt ? ` · ${kst(tasks.generatedAt)} 계산` : ''}`
           }
           flush
-          fill
+          fill="stretch"
+          bodyRef={taskPg.ref}
+          footer={<Pager {...taskPg.pager} unit="건" />}
         >
-          <div className={styles.bar}>
+          <div className={styles.bar} data-fit-head>
             <TextTabs
               label="할 일 묶음"
               value={tg}
@@ -210,15 +218,14 @@ export default function OpsPage() {
           </div>
           {!tasks && !error && <p className={styles.empty}>불러오는 중…</p>}
           {tasks && taskRows.length === 0 && (
-            <p className={styles.empty}>
-              {tg === 'action' ? '지금 할 일이 없어요' : '목록이 비었어요'}
-            </p>
+            <p className={styles.empty}>{tg === 'action' ? '지금 할 일 없음' : '목록 없음'}</p>
           )}
           <ul className={styles.list} aria-label="할 일 목록">
-            {taskRows.map((t, i) => (
+            {taskPg.visible.map((t, i) => (
               <li
                 key={`${t.type}-${t.target?.kind}-${t.target?.id ?? i}-${t.orderIds.join(',')}`}
                 className={styles.row}
+                data-fit-row
               >
                 <div className={styles.head}>
                   <Dot tone={GROUP[t.group]?.tone} title={GROUP[t.group]?.label}>
@@ -229,7 +236,10 @@ export default function OpsPage() {
                     {t.dueOn ? `기한 ${t.dueOn.slice(5)}` : t.since ? `${ago(t.since)} 째` : ''}
                   </span>
                 </div>
-                <p className={styles.text}>
+                <p
+                  className={`${styles.text} ${styles.clamp}`}
+                  title={[t.reason, t.detail].filter(Boolean).join(' · ')}
+                >
                   {t.reason}
                   {t.detail ? <span className={styles.weak}> · {t.detail}</span> : null}
                 </p>
@@ -243,9 +253,11 @@ export default function OpsPage() {
           id="alerts"
           sub={alerts && `${alerts.items.length}건 · AI 점검·서버 자동 처리가 남긴 것`}
           flush
-          fill
+          fill="stretch"
+          bodyRef={alertPg.ref}
+          footer={<Pager {...alertPg.pager} unit="건" />}
         >
-          <div className={styles.bar}>
+          <div className={styles.bar} data-fit-head>
             <TextTabs
               label="알림 상태"
               value={ao}
@@ -271,13 +283,15 @@ export default function OpsPage() {
           </div>
           {!alerts && !error && <p className={styles.empty}>불러오는 중…</p>}
           {alerts && alerts.items.length === 0 && (
-            <p className={styles.empty}>
-              {ao === 'open' ? '처리할 알림이 없어요' : '알림이 없어요'}
-            </p>
+            <p className={styles.empty}>{ao === 'open' ? '처리할 알림 없음' : '알림 없음'}</p>
           )}
           <ul className={styles.list} aria-label="AI 알림 목록">
-            {alerts?.items.map((a) => (
-              <li key={a.id} className={`${styles.row} ${a.resolvedAt ? styles.done : ''}`}>
+            {alertPg.visible.map((a) => (
+              <li
+                key={a.id}
+                className={`${styles.row} ${a.resolvedAt ? styles.done : ''}`}
+                data-fit-row
+              >
                 <div className={styles.head}>
                   <Dot tone={LEVEL_TONE[a.level]} title={a.levelLabel}>
                     {a.kindLabel}
@@ -292,7 +306,11 @@ export default function OpsPage() {
                   </span>
                 </div>
                 <p className={styles.title}>{a.title}</p>
-                {a.body && <p className={styles.text}>{a.body}</p>}
+                {a.body && (
+                  <p className={`${styles.text} ${styles.clamp}`} title={a.body}>
+                    {a.body}
+                  </p>
+                )}
                 <div className={styles.foot}>
                   <span className={styles.weak}>
                     {[

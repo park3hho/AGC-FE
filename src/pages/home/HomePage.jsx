@@ -12,12 +12,14 @@ import Icon from '@/components/Icon'
 import Thumb from '@/components/Thumb'
 import ListItem from '@/components/common/ListItem'
 import PageHeader from '@/components/common/PageHeader'
+import Pager from '@/components/common/Pager'
 import Section from '@/components/common/Section'
 import SectionTabs, { useSectionTabs } from '@/components/common/SectionTabs'
 import { FEATURE, hasFeature } from '@/constants/permissions'
 import { PRICING_STATUS } from '@/constants/pricingConst'
 import { useAuth } from '@/hooks/useAuth'
 import { useFitRows } from '@/hooks/useFitRows'
+import { usePagedRows } from '@/hooks/usePagedRows'
 import { todayKst } from '@/utils/date'
 import { keyStatuses } from '@/utils/apiKey'
 import { infoStatus } from '@/utils/companyInfo'
@@ -90,6 +92,87 @@ function RecentProducts({
 
 // 홈 — 섹션: 현황 숫자 · 진행 단계 · 최근 제품 · 할 일 (DESIGN.md §4.6)
 // 데스크탑: 한 화면에 전부 (최근 제품 개수를 높이에 맞춤) · 모바일: 섹션 탭으로 하나씩
+// 할 일 — 탭(할 일 · 진행 중) + 페이지 넘김 (스크롤 없음, 2026-12-13 전 화면 개편)
+function TodoSection({ todos, waits, className, onGo }) {
+  const [tab, setTab] = useState('todo')
+  const cur = tab === 'wait' && waits.length ? 'wait' : 'todo'
+  const items = cur === 'todo' ? todos : waits
+  const pg = usePagedRows(items, { fallback: 65, reset: [cur] })
+  return (
+    <Section
+      name="할 일"
+      id="todo"
+      sub={todos.length ? `${todos.length}건` : ''}
+      flush
+      fill="stretch"
+      className={className}
+      bodyRef={pg.ref}
+      action={
+        waits.length > 0 && (
+          <div className={styles.tTabs} role="tablist" aria-label="할 일 보기">
+            {[
+              ['todo', `할 일 ${todos.length}`],
+              ['wait', `진행 중 ${waits.length}`],
+            ].map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={cur === k}
+                className={`${styles.tTab} ${cur === k ? styles.tOn : ''}`}
+                onClick={() => setTab(k)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )
+      }
+      footer={pg.pager.pageCount > 1 && <Pager {...pg.pager} unit="건" />}
+    >
+      {items.length === 0 && <p className={styles.empty}>지금 할 일 없음</p>}
+      {cur === 'todo' &&
+        pg.visible.map((t) => (
+          <div key={t.key} className={styles.todo} data-fit-row>
+            <span className={`${styles.todoIcon} ${styles[t.tone]}`}>
+              <Icon name={t.icon} size={18} />
+            </span>
+            <span className={styles.todoText}>
+              <b>{t.title}</b>
+              <small>{t.sub}</small>
+            </span>
+            <button className="btn-secondary btn-sm" onClick={() => onGo(t.path)}>
+              {t.button}
+            </button>
+          </div>
+        ))}
+      {/* 진행 중 — 기다리는 주문 (사람이 할 일 없음) */}
+      {cur === 'wait' &&
+        pg.visible.map((w) => (
+          <div key={w.key} className={styles.todo} data-fit-row>
+            <span className={`${styles.todoIcon} ${styles.neutral}`}>
+              <Icon name="bag" size={18} />
+            </span>
+            <span className={styles.todoText}>
+              <b>{w.title}</b>
+              <small>
+                {w.sub} ·{' '}
+                {w.orders
+                  .slice(0, 2)
+                  .map((o) => o.code)
+                  .join(', ')}
+                {w.orders.length > 2 ? ' …' : ''}
+              </small>
+            </span>
+            <button className="btn-ghost btn-sm" onClick={() => onGo('/orders?stage=processing')}>
+              보기
+            </button>
+          </div>
+        ))}
+    </Section>
+  )
+}
+
 export default function HomePage() {
   const navigate = useNavigate()
   const { user } = useAuth()
@@ -445,62 +528,12 @@ export default function HomePage() {
           onOpen={(p) => navigate(`/research/products/${p.id}`)}
         />
 
-        <Section
-          name="할 일"
-          id="todo"
-          sub={todos.length ? `${todos.length}건` : ''}
-          flush
-          fill
+        <TodoSection
+          todos={todos}
+          waits={orderWaits}
           className={tabs.hide('todo')}
-        >
-          {todos.length === 0 && <p className={styles.empty}>지금 할 일이 없어요</p>}
-          {todos.map((t) => (
-            <div key={t.key} className={styles.todo}>
-              <span className={`${styles.todoIcon} ${styles[t.tone]}`}>
-                <Icon name={t.icon} size={18} />
-              </span>
-              <span className={styles.todoText}>
-                <b>{t.title}</b>
-                <small>{t.sub}</small>
-              </span>
-              <button className="btn-secondary btn-sm" onClick={() => navigate(t.path)}>
-                {t.button}
-              </button>
-            </div>
-          ))}
-          {/* 진행 중 — 기다리는 주문 (사람이 할 일 없음). 할 일 아래 같은 칸에 이름 붙인 묶음으로 (2026-11-02) */}
-          {orderWaits.length > 0 && (
-            <div className={styles.waitBlock}>
-              <h3 className={styles.waitHead}>
-                진행 중 <small>기다리는 것 — 할 일 없음</small>
-              </h3>
-              {orderWaits.map((w) => (
-                <div key={w.key} className={styles.todo}>
-                  <span className={`${styles.todoIcon} ${styles.neutral}`}>
-                    <Icon name="bag" size={18} />
-                  </span>
-                  <span className={styles.todoText}>
-                    <b>{w.title}</b>
-                    <small>
-                      {w.sub} ·{' '}
-                      {w.orders
-                        .slice(0, 2)
-                        .map((o) => o.code)
-                        .join(', ')}
-                      {w.orders.length > 2 ? ' …' : ''}
-                    </small>
-                  </span>
-                  <button
-                    className="btn-ghost btn-sm"
-                    onClick={() => navigate('/orders?stage=processing')}
-                  >
-                    보기
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </Section>
+          onGo={(path) => navigate(path)}
+        />
       </div>
     </main>
   )

@@ -207,3 +207,11 @@
     height: 40px;
   }
 }
+
+/* 긴 내용은 두 줄까지 — 줄 높이를 고르게 해서 페이지 넘김 (전체는 올리면) */
+.clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}

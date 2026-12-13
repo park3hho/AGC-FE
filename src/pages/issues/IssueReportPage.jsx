@@ -15,7 +15,9 @@ const kst = (iso) =>
 // 대시보드 › 이슈 리포트 (2026-11-27 사용자 "이슈리포트라는 목록을 그냥 만드셈")
 // 섹션: 거르기 · 이슈 목록. 상태 · 처리 메모는 줄에서 바로 고침. 매입가 수정은 가격 책정에서.
 export default function IssueReportPage() {
-  const [kind, setKind] = useState(() => new URLSearchParams(window.location.search).get('kind') || '')
+  const [kind, setKind] = useState(
+    () => new URLSearchParams(window.location.search).get('kind') || '',
+  )
   const [status, setStatus] = useState('')
   const [page, setPage] = useState(1)
   const [data, setData] = useState(null)
@@ -76,7 +78,7 @@ export default function IssueReportPage() {
         id="list"
         sub={data && `${data.total}건`}
         flush
-        fill
+        fill="stretch"
         bodyRef={listRef}
         footer={
           <Pager
@@ -88,8 +90,8 @@ export default function IssueReportPage() {
           />
         }
       >
-        <div className={styles.table} role="table" aria-label="이슈 목록" data-fit-list>
-          <div className={`${styles.row} ${styles.head}`} role="row">
+        <div className={styles.table} role="table" aria-label="이슈 목록">
+          <div className={`${styles.row} ${styles.head}`} role="row" data-fit-head>
             <span role="columnheader">발생 시각</span>
             <span role="columnheader">종류</span>
             <span role="columnheader">대상</span>
@@ -99,11 +101,13 @@ export default function IssueReportPage() {
           </div>
           {data?.items.length === 0 && <p className={styles.empty}>이슈 없음</p>}
           {data?.items.map((i) => (
-            <div key={i.id} className={styles.row} role="row">
-              <span role="cell" className={styles.num}>
+            <div key={i.id} className={styles.row} role="row" data-fit-row>
+              <span role="cell" className={`${styles.num} ${styles.time}`}>
                 {kst(i.created_at)}
               </span>
-              <span role="cell">{i.kind_label}</span>
+              <span role="cell" className={styles.kind}>
+                {i.kind_label}
+              </span>
               <span role="cell" className={styles.target} title={i.title}>
                 {i.product_id ? (
                   <Link to={`/pricing/shop?pid=${i.product_id}`}>{i.title}</Link>
@@ -111,10 +115,10 @@ export default function IssueReportPage() {
                   i.title
                 )}
               </span>
-              <span role="cell" className={styles.num}>
+              <span role="cell" className={`${styles.num} ${styles.detail}`} title={i.detail}>
                 {i.detail}
               </span>
-              <span role="cell">
+              <span role="cell" className={styles.stCell}>
                 <span className={styles.st} data-tone={TONE[i.status]}>
                   <i />
                   <select

@@ -60,7 +60,10 @@ export default function BlacklistPage() {
 
   return (
     <main className="page-flat">
-      <PageHeader title="블랙리스트" sub="고객 귀책 취소·반품 반복 고객 · 어떤 제품 때문에 올랐는지" />
+      <PageHeader
+        title="블랙리스트"
+        sub="고객 귀책 취소·반품 반복 고객 · 어떤 제품 때문에 올랐는지"
+      />
       <Section name="거르기" id="filters" title={false}>
         <div className={styles.filters}>
           <select
@@ -98,14 +101,20 @@ export default function BlacklistPage() {
         id="list"
         sub={data && `${data.total}명`}
         flush
-        fill
+        fill="stretch"
         bodyRef={listRef}
         footer={
-          <Pager page={page} pageCount={pageCount} total={data?.total ?? null} unit="명" onChange={setPage} />
+          <Pager
+            page={page}
+            pageCount={pageCount}
+            total={data?.total ?? null}
+            unit="명"
+            onChange={setPage}
+          />
         }
       >
-        <div className={styles.table} role="table" aria-label="블랙리스트" data-fit-list>
-          <div className={`${styles.row} ${styles.head}`} role="row">
+        <div className={styles.table} role="table" aria-label="블랙리스트">
+          <div className={`${styles.row} ${styles.head}`} role="row" data-fit-head>
             <span role="columnheader">등록 시각</span>
             <span role="columnheader">고객</span>
             <span role="columnheader">상태</span>
@@ -116,14 +125,14 @@ export default function BlacklistPage() {
           </div>
           {data?.items.length === 0 && <p className={styles.empty}>등록된 고객 없음</p>}
           {data?.items.map((b) => (
-            <div key={b.id} className={styles.row} role="row">
-              <span role="cell" className={styles.num}>
+            <div key={b.id} className={styles.row} role="row" data-fit-row>
+              <span role="cell" className={`${styles.num} ${styles.time}`}>
                 {kst(b.created_at)}
               </span>
-              <span role="cell" title={b.receiver_hash}>
+              <span role="cell" className={styles.name} title={b.receiver_hash}>
                 {b.name_masked || '-'}
               </span>
-              <span role="cell">
+              <span role="cell" className={styles.stCell}>
                 <span className={styles.st} data-tone={TONE[b.status]}>
                   <i />
                   <select
@@ -139,7 +148,7 @@ export default function BlacklistPage() {
                   </select>
                 </span>
               </span>
-              <span role="cell" className={styles.num}>
+              <span role="cell" className={`${styles.num} ${styles.ev}`}>
                 {b.events}회
               </span>
               <span role="cell" className={styles.incs}>
@@ -151,13 +160,14 @@ export default function BlacklistPage() {
                   >
                     <Link to={`/orders?q=${i.order_code}`}>{i.order_code}</Link> {i.product_name}{' '}
                     <span className={styles.sub}>
-                      · {MARKET[i.market] || i.market} · {i.claim_type === 'RETURN' ? '반품' : '취소'}{' '}
-                      {i.claim_reason || ''} · {i.loss_krw ? `손실 ${won(i.loss_krw)}원` : '손실 없음'}
+                      · {MARKET[i.market] || i.market} ·{' '}
+                      {i.claim_type === 'RETURN' ? '반품' : '취소'} {i.claim_reason || ''} ·{' '}
+                      {i.loss_krw ? `손실 ${won(i.loss_krw)}원` : '손실 없음'}
                     </span>
                   </span>
                 ))}
               </span>
-              <span role="cell" className={styles.num}>
+              <span role="cell" className={`${styles.num} ${styles.loss}`}>
                 {won(b.incidents.reduce((s, i) => s + (i.loss_krw || 0), 0))}원
               </span>
               <span role="cell" className={styles.memo}>

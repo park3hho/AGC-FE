@@ -255,3 +255,26 @@
   font-weight: 400;
   font-size: 12px;
 }
+
+/* 할 일 탭 (할 일 · 진행 중) — 밑줄 글자 탭 */
+.tTabs {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.tTab {
+  height: 28px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--color-text-sub);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.tOn {
+  color: var(--color-text);
+  font-weight: 700;
+  box-shadow: inset 0 -2px 0 var(--color-text);
+}

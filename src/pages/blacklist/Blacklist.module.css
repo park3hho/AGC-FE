@@ -14,7 +14,7 @@
 }
 .row {
   display: grid;
-  grid-template-columns: 96px 90px 90px 70px minmax(280px, 2fr) 90px minmax(160px, 1fr);
+  grid-template-columns: 96px 90px 90px 70px minmax(0, 2fr) 90px minmax(0, 1fr);
   gap: var(--space-3);
   align-items: start;
   padding: var(--space-2) var(--space-4);
@@ -93,4 +93,51 @@
   display: flex;
   gap: var(--space-2);
   margin-left: auto;
+}
+
+/* 모바일 — 표 대신 쌓은 줄 (가로 넘침 없음, 2026-12-13) */
+@media (max-width: 768px) {
+  .head {
+    display: none;
+  }
+  .row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'time name st'
+      'incs incs incs'
+      'ev loss memo';
+    gap: 2px var(--space-2);
+    padding: 8px var(--space-4);
+  }
+  .time {
+    grid-area: time;
+    color: var(--color-text-weak);
+    font-size: 12px;
+  }
+  .name {
+    grid-area: name;
+    font-weight: 600;
+  }
+  .stCell {
+    grid-area: st;
+  }
+  .incs {
+    grid-area: incs;
+    font-size: 12px;
+  }
+  .ev {
+    grid-area: ev;
+    font-size: 12px;
+  }
+  .loss {
+    grid-area: loss;
+    font-size: 12px;
+  }
+  .memo {
+    grid-area: memo;
+    font-size: 12px;
+  }
+  .filters {
+    flex-wrap: wrap;
+  }
 }
