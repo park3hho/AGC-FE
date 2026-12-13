@@ -29,8 +29,8 @@ export default function ProductNewPage() {
 
   const submit = async (e) => {
     e.preventDefault()
-    // BE 는 중국어 제목이 필수 (docs/api-contract.md POST /products)
-    if (!titleCn.trim()) return setError('중국어 제목을 적어주세요')
+    // BE 는 원어 제목(title_cn)이 필수 (docs/api-contract.md POST /products) — 중국어 · 영어 · 일본어 등 구매처 언어
+    if (!titleCn.trim()) return setError('원어 제목 입력 필요')
 
     setSaving(true)
     try {
@@ -71,7 +71,7 @@ export default function ProductNewPage() {
           <div className={styles.formFields}>
             <div className="form-group">
               <label className="form-label" htmlFor="titleCn">
-                제품 중국어 제목
+                제품 원어 제목 (구매처 언어)
               </label>
               <input
                 id="titleCn"

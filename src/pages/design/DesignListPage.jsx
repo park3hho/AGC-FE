@@ -119,7 +119,7 @@ export default function DesignListPage() {
             <input
               value={q}
               onChange={(e) => set({ q: e.target.value })}
-              placeholder="이름·코드 검색 (중국어 가능)"
+              placeholder="이름·코드 검색 (현지어 가능)"
             />
           </label>
           }

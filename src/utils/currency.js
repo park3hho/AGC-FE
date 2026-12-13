@@ -24,3 +24,7 @@ export const formatSourcePrice = (country, { cny, usd, jpy } = {}) => {
   const v = cur === 'USD' ? usd : cur === 'JPY' ? jpy : cny
   return empty(v) ? '-' : CURRENCY[cur].fmt(v)
 }
+
+// 구매 플랫폼 화면 이름 — BE core/source_config.SOURCE_PLATFORMS 와 같은 코드
+export const PLATFORM_NAME = { taobao: '타오바오', amazon: '아마존', rakuten: '라쿠텐', other: '구매처' }
+export const platformName = (k) => PLATFORM_NAME[k] || '구매처'

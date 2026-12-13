@@ -19,7 +19,7 @@ export default function OrderProduct({
         { href: `/research/products/${s.productId}`, label: `AGC 제품 ${s.productCode}` },
         (s.purchaseUrl || s.taobaoUrl) && {
           href: s.purchaseUrl || s.taobaoUrl,
-          label: s.purchaseUrl ? '산 타오바오 상품' : '타오바오 (조사 링크)',
+          label: s.purchaseUrl ? '구매한 상품' : '구매처 (조사 링크)',
         },
       ].filter(Boolean)
     : []
@@ -37,7 +37,7 @@ export default function OrderProduct({
           <b className={styles.prodName}>{s?.productTitle || order.productName}</b>
           <span className={styles.prodSub}>
             {option || order.optionName || '-'} × {order.quantity}
-            {s?.bundleQty > 1 && ` · 묶음 ${s.bundleQty} (타오바오 ${s.taobaoQty}개)`}
+            {s?.bundleQty > 1 && ` · 묶음 ${s.bundleQty} (구매 ${s.taobaoQty}개)`}
           </span>
           {s?.actual && (
             <span className={styles.prodSub}>

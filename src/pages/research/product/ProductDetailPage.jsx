@@ -14,12 +14,12 @@ import { PLATFORMS, PRICING_STATUS } from '@/constants/pricingConst'
 import { useFitRows } from '@/hooks/useFitRows'
 import {
   calcOption,
-  formatCny,
   formatPct,
   formatWon,
   pricingStatusOf,
   summarize,
 } from '@/utils/pricing'
+import { formatSourcePrice, platformName } from '@/utils/currency'
 import research from '../Research.module.css'
 import styles from './ProductDetail.module.css'
 import LabelSection from './LabelSection'
@@ -309,7 +309,7 @@ export default function ProductDetailPage() {
               <dd>
                 <Badge tone={PRICING_STATUS[status].tone}>{PRICING_STATUS[status].label}</Badge>
               </dd>
-              <dt>타오바오</dt>
+              <dt>{platformName(product.sourcePlatform)}</dt>
               <dd>
                 {taobaoUrl ? (
                   <a href={taobaoUrl} target="_blank" rel="noreferrer">
@@ -371,7 +371,7 @@ export default function ProductDetailPage() {
                 <ListItem
                   key={s.id}
                   title={s.code}
-                  sub={`옵션 ${s.optionCount}종류 · ${formatCny(s.minPriceCny)}~`}
+                  sub={`옵션 ${s.optionCount}종류 · ${formatSourcePrice(product.sourceCountry, { cny: s.minPriceCny, usd: s.minPriceUsd })}~`}
                   right={<div className={research.date}>{s.researchedAt}</div>}
                   onClick={() => navigate(`/research/prices/${s.id}`)}
                 />
@@ -440,7 +440,7 @@ export default function ProductDetailPage() {
                   <tr>
                     <th>옵션</th>
                     <th>용량·입수</th>
-                    <th className={styles.r}>타오바오</th>
+                    <th className={styles.r}>구매처</th>
                     {views.map((v) => (
                       <th key={v.platform.key} className={styles.r}>
                         {v.platform.label}
@@ -458,7 +458,7 @@ export default function ProductDetailPage() {
                         </span>
                       </td>
                       <td>{o.option2 || '-'}</td>
-                      <td className={styles.r}>{formatCny(o.priceCny)}</td>
+                      <td className={styles.r}>{formatSourcePrice(product.sourceCountry, { cny: o.priceCny, usd: o.priceUsd })}</td>
                       {views.map((v) => (
                         <td key={v.platform.key} className={styles.r}>
                           {saleCell(v, o)}
@@ -480,7 +480,7 @@ export default function ProductDetailPage() {
                         {o.option2 && ` / ${o.option2}`}
                       </b>
                       <span>
-                        {formatCny(o.priceCny)}
+                        {formatSourcePrice(product.sourceCountry, { cny: o.priceCny, usd: o.priceUsd })}
                         {views.map((v) => (
                           <span key={v.platform.key}>
                             {' · '}

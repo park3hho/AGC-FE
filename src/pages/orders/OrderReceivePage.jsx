@@ -629,7 +629,7 @@ function MobileOrderDetail({
   const rf = detail.receiverFull
   const src = detail.sourcing
   const extra = purchases && jiyuns ? { purchases, jiyuns } : undefined
-  const next = nextAction(o, extra)
+  const next = nextAction(o, { ...(extra || {}), sourcePlatform: src?.sourcePlatform }) // 구매처별 문구 (2026-12-13)
   const done = stepsDone(o, extra)
   const pc = PCCC_STATUS[o.pcccStatus] || PCCC_STATUS.pending
   const tabs = [

@@ -4,6 +4,7 @@ import { FEATURE } from '@/constants/permissions'
 export const MENU_GROUPS = [
   { key: 'sourcing', label: '소싱' },
   { key: 'sales', label: '판매' },
+  { key: 'cn', label: '중국 물류' }, // 중국 전용 흐름 — 타오바오 구매 · 집운 · 알리페이 · 수입신고 (2026-12-13 국가 중립화, 통일 대신 분리)
   { key: 'dashboard', label: '대시보드' }, // 매출 현황 · 자사몰 분석 (2026-11-15 사용자: 판매에서 빼서 설정 위로)
   { key: 'settings', label: '설정' },
 ]
@@ -98,7 +99,7 @@ export const MENU = [
   // 집운 재고 — 고객 취소 뒤 환불 못 받은 소포를 창고에 두고 같은 상품 다음 주문에 씀 (2026-11-18)
   {
     key: 'jiyunStock',
-    group: 'sales',
+    group: 'cn',
     label: '집운 재고',
     dev: true, // 개발자 모드에서만 (2026-11-19 사용자)
     icon: 'package',
@@ -108,7 +109,7 @@ export const MENU = [
   },
   {
     key: 'purchases',
-    group: 'sales',
+    group: 'cn',
     label: '타오바오 구매기록', // 타오바오에서 산 것 · 판매처 → 집운 창고 배송
     dev: true,
     icon: 'yuan',
@@ -118,7 +119,7 @@ export const MENU = [
   },
   {
     key: 'jiyun',
-    group: 'sales',
+    group: 'cn',
     label: '집운 기록', // 집운 배송 요청 · 배송비 결제 · 출고 · 국내 송장
     dev: true,
     icon: 'truck',
@@ -128,7 +129,7 @@ export const MENU = [
   },
   {
     key: 'importDecl',
-    group: 'sales',
+    group: 'cn',
     label: '수입신고', // 수입식품 구매대행 수입신고서 — 주문(받는 사람 · B/L)마다 통관 전에 (2026-11-11)
     dev: true, // 개발자 모드에서만 (2026-11-18 사용자)
     icon: 'book',
@@ -204,7 +205,7 @@ export const MENU = [
   // 알리페이 잔액 — 충전 환율 선입선출로 잔액 결제 원화 계산 (2026-11-20)
   {
     key: 'alipayBalance',
-    group: 'settings',
+    group: 'cn',
     label: '알리페이 잔액',
     icon: 'exchange',
     tone: 'primary',

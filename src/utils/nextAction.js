@@ -1,4 +1,5 @@
 import { KR_COURIERS } from '@/constants/orderConst'
+import { platformName } from '@/utils/currency'
 
 // 주문의 '지금 상태' — 주문 목록 · 주문 상세 · 홈이 모두 이 규칙 하나를 쓴다
 // (플레이북 'AGC 모바일 화면 설계' §4.3, 2026-10-30 · 2026-11-02 '내가 할 일' / '기다리는 중' 나눔)
@@ -232,7 +233,11 @@ export function nextAction(order, extra) {
   if (['mismatch', 'missing'].includes(order.pcccStatus)) return pick('pccc')
   if (!order.confirmed) return pick('confirm')
   const st = orderState(order, extra)
-  if (!st.purchase) return pick('purchase')
+  // 구매 기록 문구는 상품 구매 플랫폼에 맞춤 (아마존 구매 기록 등, 흐름은 같음 — 2026-12-13). 모르면 타오바오 (기존)
+  if (!st.purchase) {
+    const pf = extra?.sourcePlatform
+    return pf && pf !== 'taobao' ? { ...pick('purchase'), label: `${platformName(pf)} 구매 기록` } : pick('purchase')
+  }
   if (!st.shipped) return pick('shipped')
   if (!st.arrived) return pick('arrived')
   // 묶음이면 묶음 상자가 전부 입고돼야 집운 결제 (2026-11-11)

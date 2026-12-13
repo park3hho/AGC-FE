@@ -122,7 +122,7 @@ export default function PriceDetailPage() {
               <dd>{item.researchedAt}</dd>
             </div>
             <div className={detail.row}>
-              <dt>{us ? '아마존' : '타오바오'}</dt>
+              <dt>구매처</dt>
               <dd>
                 <ExternalLink href={item.taobaoUrl} />
               </dd>

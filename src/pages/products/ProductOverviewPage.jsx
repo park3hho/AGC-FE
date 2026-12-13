@@ -348,7 +348,7 @@ export default function ProductOverviewPage() {
                 target="_blank"
                 rel="noreferrer"
               >
-                타오바오 ↗
+                구매처 ↗
               </a>
             )}
           </div>

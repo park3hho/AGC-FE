@@ -12,7 +12,7 @@ export default function ProductListPage() {
     <main className="page-flat">
       <PageHeader
         title="제품조사"
-        sub="타오바오에서 찾은 제품"
+        sub="해외 구매처에서 찾은 제품"
         info={{
           title: '리서치 규칙',
           updated: RESEARCH_RULES_UPDATED,

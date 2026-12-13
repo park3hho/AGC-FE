@@ -160,6 +160,8 @@ const toDetail = (data) => ({
         productCode: data.sourcing.product_code,
         productTitle: data.sourcing.product_title || '',
         taobaoUrl: data.sourcing.taobao_url || '',
+        sourceCountry: data.sourcing.source_country || 'CN', // 구매 국가 · 플랫폼 (2026-12-13) — 다음 단계 문구 '아마존 구매 기록' 등
+        sourcePlatform: data.sourcing.source_platform || 'taobao',
         photoUrl: data.sourcing.photo_url || '', // 주문 상세 '상품 상세' 섹션 (2026-11-16)
         marketUrl: data.sourcing.market_url || '',
         purchaseUrl: data.sourcing.purchase_url || '',
