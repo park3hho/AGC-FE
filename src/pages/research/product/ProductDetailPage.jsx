@@ -12,13 +12,7 @@ import Section from '@/components/common/Section'
 import SectionTabs, { useSectionTabs } from '@/components/common/SectionTabs'
 import { PLATFORMS, PRICING_STATUS } from '@/constants/pricingConst'
 import { useFitRows } from '@/hooks/useFitRows'
-import {
-  calcOption,
-  formatPct,
-  formatWon,
-  pricingStatusOf,
-  summarize,
-} from '@/utils/pricing'
+import { calcOption, formatPct, formatWon, pricingStatusOf, summarize } from '@/utils/pricing'
 import { formatSourcePrice, platformName } from '@/utils/currency'
 import research from '../Research.module.css'
 import styles from './ProductDetail.module.css'
@@ -69,6 +63,7 @@ export default function ProductDetailPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const [data, setData] = useState(null) // { product, surveys }
+  const [leftTab, setLeftTab] = useState('info')
   const [pricing, setPricing] = useState(undefined) // getPricing 결과 · 못 불러오면 null
   const [photos, setPhotos] = useState(null) // [{ url, label }] — 대표 + 옵션별 사진
   const [selected, setSelected] = useState(0)
@@ -91,10 +86,24 @@ export default function ProductDetailPage() {
     { id: 'price', name: '가격' },
     { id: 'surveys', name: '조사' },
   ])
-  const TAB_OF = { photos: 'photos', info: 'info', 'product-info': 'info', 'label-info': 'info', 'price-summary': 'price', options: 'price', surveys: 'surveys' }
+  const TAB_OF = {
+    photos: 'photos',
+    info: 'info',
+    'product-info': 'info',
+    'label-info': 'info',
+    'price-summary': 'price',
+    options: 'price',
+    surveys: 'surveys',
+  }
   const hideOf = (sectionId) => tabs.hide(TAB_OF[sectionId])
   // 데스크탑에서 남은 높이를 채우는 섹션 — 모바일은 지금 탭에서 마지막 섹션 하나만 채운다 (정보 탭은 제품 정보, 가격 탭은 옵션 · 옵션이 없으면 판매가)
-  const MOBILE_FILL = { photos: true, 'product-info': true, options: true, 'price-summary': options.length === 0, surveys: true }
+  const MOBILE_FILL = {
+    photos: true,
+    'product-info': true,
+    options: true,
+    'price-summary': options.length === 0,
+    surveys: true,
+  }
   const fillOf = (sectionId, desktop) =>
     tabs.mobile ? tabs.active(TAB_OF[sectionId]) && !!MOBILE_FILL[sectionId] : desktop
 
@@ -136,7 +145,8 @@ export default function ProductDetailPage() {
   const status = pricingStatusOf(savedKeys, surveys.length > 0)
 
   // 사진 — 모은 사진 + 사진이 없는 맛은 빈 칸 (빠진 걸 바로 보이게)
-  const gallery = photos || (product.photoUrl ? [{ url: product.photoUrl, label: '대표이미지' }] : [])
+  const gallery =
+    photos || (product.photoUrl ? [{ url: product.photoUrl, label: '대표이미지' }] : [])
   const missing = options.filter((o) => !o.photoUrl).map((o) => o.option1)
   const heroIndex = Math.max(0, Math.min(selected, gallery.length - 1))
   const hero = gallery[heroIndex]
@@ -158,16 +168,29 @@ export default function ProductDetailPage() {
   }
 
   const optionPaged = page(options, optionPage, optionSize)
+  // 데스크톱 왼쪽 — 기본 정보 · 제품 정보 · 성분 자료 · 가격조사를 탭으로 (쌓으면 화면 아래로 넘침, 2026-12-13)
+  const leftOn = (k) => tabs.mobile || leftTab === k
+  const LEFT_TABS = [
+    ['info', '기본 정보'],
+    ['product-info', '제품 정보'],
+    ['label-info', '성분 자료'],
+    ['surveys', `가격조사 ${surveys.length}`],
+  ]
   const surveyPaged = page(surveys, surveyPage, tabs.mobile ? surveyFit : SURVEY_PAGE)
 
-  const saleCell = (v, o) => {
+  const saleCell = (v, o, stack) => {
     const r = v.results[o.id]
     const sale = v.saleById[o.id]
     if (sale == null) return '-'
     return (
       <>
         {formatWon(sale)}
-        {r && <span className={styles.margin}> · {formatPct(r.marginPct)}</span>}
+        {r && (
+          <span className={stack ? styles.marginStack : styles.margin}>
+            {stack ? '' : ' · '}
+            {formatPct(r.marginPct)}
+          </span>
+        )}
       </>
     )
   }
@@ -294,90 +317,114 @@ export default function ProductDetailPage() {
             )}
           </Section>
 
-          <Section
-            name="기본 정보"
-            id="info"
-            fill={fillOf('info', false)}
-            className={hideOf('info')}
-          >
-            <dl className={styles.rows}>
-              <dt>제품 코드</dt>
-              <dd>
-                <span className={research.code}>{product.code}</span>
-              </dd>
-              <dt>가격 책정</dt>
-              <dd>
-                <Badge tone={PRICING_STATUS[status].tone}>{PRICING_STATUS[status].label}</Badge>
-              </dd>
-              <dt>{platformName(product.sourcePlatform)}</dt>
-              <dd>
-                {taobaoUrl ? (
-                  <a href={taobaoUrl} target="_blank" rel="noreferrer">
-                    상품 페이지 열기 ↗
-                  </a>
-                ) : (
-                  '-'
-                )}
-              </dd>
-              <dt>추가일</dt>
-              <dd>{product.addedAt}</dd>
-            </dl>
-          </Section>
-          <ProductInfoSection
-            product={product}
-            onSaved={(p) => setData({ ...data, product: p })}
-            fill={fillOf('product-info', false)}
-            className={hideOf('product-info')}
-          />
-          <LabelSection
-            product={product}
-            onSaved={(p) => setData({ ...data, product: p })}
-            fill={false}
-            className={hideOf('label-info')}
-          />
-          <Section
-            name="가격조사"
-            id="surveys"
-            sub={`${surveys.length}건`}
-            flush
-            fill={fillOf('surveys', false)}
-            className={hideOf('surveys')}
-            bodyRef={surveyRef}
-            action={
-              <button
-                className="btn-secondary btn-sm"
-                onClick={() =>
-                  navigate(`/research/prices/new?product=${encodeURIComponent(product.code)}`)
-                }
-              >
-                조사 추가
-              </button>
-            }
-            footer={
-              surveyPaged.count > 1 && (
-                <Pager
-                  page={surveyPaged.current}
-                  pageCount={surveyPaged.count}
-                  onChange={setSurveyPage}
-                />
-              )
-            }
-          >
-            {surveys.length === 0 && (
-              <p className={research.empty}>아직 이 제품의 가격조사가 없어요</p>
-            )}
-            <div className={styles.surveys} data-fit-list>
-              {surveyPaged.rows.map((s) => (
-                <ListItem
-                  key={s.id}
-                  title={s.code}
-                  sub={`옵션 ${s.optionCount}종류 · ${formatSourcePrice(product.sourceCountry, { cny: s.minPriceCny, usd: s.minPriceUsd })}~`}
-                  right={<div className={research.date}>{s.researchedAt}</div>}
-                  onClick={() => navigate(`/research/prices/${s.id}`)}
-                />
+          {!tabs.mobile && (
+            <div className={styles.leftTabs} role="tablist" aria-label="제품 정보 보기">
+              {LEFT_TABS.map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  role="tab"
+                  aria-selected={leftTab === k}
+                  className={leftTab === k ? styles.leftTabOn : ''}
+                  onClick={() => setLeftTab(k)}
+                >
+                  {label}
+                </button>
               ))}
             </div>
-          </Section>
+          )}
+          {leftOn('info') && (
+            <Section
+              name="기본 정보"
+              id="info"
+              fill={fillOf('info', false)}
+              className={hideOf('info')}
+            >
+              <dl className={styles.rows}>
+                <dt>제품 코드</dt>
+                <dd>
+                  <span className={research.code}>{product.code}</span>
+                </dd>
+                <dt>가격 책정</dt>
+                <dd>
+                  <Badge tone={PRICING_STATUS[status].tone}>{PRICING_STATUS[status].label}</Badge>
+                </dd>
+                <dt>{platformName(product.sourcePlatform)}</dt>
+                <dd>
+                  {taobaoUrl ? (
+                    <a href={taobaoUrl} target="_blank" rel="noreferrer">
+                      상품 페이지 열기 ↗
+                    </a>
+                  ) : (
+                    '-'
+                  )}
+                </dd>
+                <dt>추가일</dt>
+                <dd>{product.addedAt}</dd>
+              </dl>
+            </Section>
+          )}
+          {leftOn('product-info') && (
+            <ProductInfoSection
+              product={product}
+              onSaved={(p) => setData({ ...data, product: p })}
+              fill={fillOf('product-info', false)}
+              className={hideOf('product-info')}
+            />
+          )}
+          {leftOn('label-info') && (
+            <LabelSection
+              product={product}
+              onSaved={(p) => setData({ ...data, product: p })}
+              fill={false}
+              className={hideOf('label-info')}
+            />
+          )}
+          {leftOn('surveys') && (
+            <Section
+              name="가격조사"
+              id="surveys"
+              sub={`${surveys.length}건`}
+              flush
+              fill={fillOf('surveys', false)}
+              className={hideOf('surveys')}
+              bodyRef={surveyRef}
+              action={
+                <button
+                  className="btn-secondary btn-sm"
+                  onClick={() =>
+                    navigate(`/research/prices/new?product=${encodeURIComponent(product.code)}`)
+                  }
+                >
+                  조사 추가
+                </button>
+              }
+              footer={
+                surveyPaged.count > 1 && (
+                  <Pager
+                    page={surveyPaged.current}
+                    pageCount={surveyPaged.count}
+                    onChange={setSurveyPage}
+                  />
+                )
+              }
+            >
+              {surveys.length === 0 && (
+                <p className={research.empty}>아직 이 제품의 가격조사가 없어요</p>
+              )}
+              <div className={styles.surveys} data-fit-list>
+                {surveyPaged.rows.map((s) => (
+                  <ListItem
+                    key={s.id}
+                    title={s.code}
+                    sub={`옵션 ${s.optionCount}종류 · ${formatSourcePrice(product.sourceCountry, { cny: s.minPriceCny, usd: s.minPriceUsd })}~`}
+                    right={<div className={research.date}>{s.researchedAt}</div>}
+                    onClick={() => navigate(`/research/prices/${s.id}`)}
+                  />
+                ))}
+              </div>
+            </Section>
+          )}
         </div>
 
         {/* 오른쪽 — 판매가 요약 · 옵션 */}
@@ -458,10 +505,15 @@ export default function ProductDetailPage() {
                         </span>
                       </td>
                       <td>{o.option2 || '-'}</td>
-                      <td className={styles.r}>{formatSourcePrice(product.sourceCountry, { cny: o.priceCny, usd: o.priceUsd })}</td>
+                      <td className={styles.r}>
+                        {formatSourcePrice(product.sourceCountry, {
+                          cny: o.priceCny,
+                          usd: o.priceUsd,
+                        })}
+                      </td>
                       {views.map((v) => (
                         <td key={v.platform.key} className={styles.r}>
-                          {saleCell(v, o)}
+                          {saleCell(v, o, true)}
                         </td>
                       ))}
                     </tr>
@@ -480,7 +532,10 @@ export default function ProductDetailPage() {
                         {o.option2 && ` / ${o.option2}`}
                       </b>
                       <span>
-                        {formatSourcePrice(product.sourceCountry, { cny: o.priceCny, usd: o.priceUsd })}
+                        {formatSourcePrice(product.sourceCountry, {
+                          cny: o.priceCny,
+                          usd: o.priceUsd,
+                        })}
                         {views.map((v) => (
                           <span key={v.platform.key}>
                             {' · '}

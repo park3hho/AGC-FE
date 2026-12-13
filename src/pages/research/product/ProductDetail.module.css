@@ -374,7 +374,6 @@
   min-width: 0;
 }
 
-
 /* 성분 자료 (수입신고용 성분표 이미지) — 2026-11-14 */
 .labelGrid {
   display: flex;
@@ -416,4 +415,41 @@
   justify-content: flex-end;
   gap: var(--space-2);
   margin-top: var(--space-2);
+}
+
+/* 데스크톱 왼쪽 탭 — 밑줄 글자 탭 (2026-12-13) */
+.leftTabs {
+  display: flex;
+  flex-shrink: 0;
+  gap: 16px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.leftTabs button {
+  min-height: 38px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-sub);
+  font: inherit;
+  font-size: var(--font-sm);
+  cursor: pointer;
+}
+
+.leftTabs .leftTabOn {
+  color: var(--color-text);
+  font-weight: 700;
+  box-shadow: inset 0 -2px 0 var(--color-text);
+}
+
+/* 옵션 표 — 마진은 판매가 아래 줄 (가로 넘침 방지) */
+.marginStack {
+  display: block;
+  color: var(--color-text-weak);
+  font-size: 12px;
+}
+
+.table td:first-child {
+  white-space: normal;
 }
