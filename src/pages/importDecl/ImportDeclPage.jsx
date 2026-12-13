@@ -3,9 +3,11 @@ import { Link, useSearchParams } from 'react-router-dom'
 
 import { getDeclarations, getPendingDeclarations, updateDeclaration } from '@/api/importDecl'
 import PageHeader from '@/components/common/PageHeader'
+import Pager from '@/components/common/Pager'
 import Section from '@/components/common/Section'
 import { MARKETS } from '@/constants/orderConst'
 import { useMobile } from '@/hooks/useMobile'
+import { usePagedRows } from '@/hooks/usePagedRows'
 import { DECL_TONE } from './DeclLine'
 import styles from './ImportDecl.module.css'
 
@@ -33,6 +35,7 @@ export default function ImportDeclPage() {
   const [data, setData] = useState(null)
   const [open, setOpen] = useState(null)
   const [error, setError] = useState('')
+  const [pp, setPp] = useState(1) // 신고해야 할 것 페이지 (3건씩)
 
   const load = useCallback(() => {
     setError('')
@@ -54,6 +57,13 @@ export default function ImportDeclPage() {
     }
   }
 
+  // 스크롤 없음 (2026-12-13): 기록은 페이지 넘김, 줄을 누르면 목록 대신 그 신고 상세
+  const opened = open ? data?.items.find((d) => d.id === open) : null
+  const pg = usePagedRows(opened ? [] : data?.items, { fallback: 44, reset: [orderId, statusF] })
+  const P_SIZE = 3
+  const pPages = Math.max(1, Math.ceil((pending?.length || 0) / P_SIZE))
+  const pCur = Math.min(pp, pPages)
+
   return (
     <main className="page-flat">
       <PageHeader
@@ -63,11 +73,16 @@ export default function ImportDeclPage() {
       {error && <p className={`form-error ${styles.pad}`}>{error}</p>}
 
       {!orderId && (
-        <Section name="신고해야 할 것" id="pending" sub={pending && `${pending.length}건`}>
+        <Section
+          name="신고해야 할 것"
+          id="pending"
+          sub={pending && `${pending.length}건`}
+          footer={pPages > 1 && <Pager page={pCur} pageCount={pPages} onChange={setPp} />}
+        >
           {pending && pending.length === 0 && (
-            <p className={styles.empty}>통관 전인데 신고 안 된 B/L 이 없어요.</p>
+            <p className={styles.empty}>통관 전 미신고 B/L 없음</p>
           )}
-          {(pending || []).map((g) => (
+          {(pending || []).slice((pCur - 1) * P_SIZE, pCur * P_SIZE).map((g) => (
             <div key={g.blNo} className={styles.pRow}>
               <span className={styles.pBl}>B/L {g.blNo}</span>
               <span>{g.consignee}</span>
@@ -85,8 +100,8 @@ export default function ImportDeclPage() {
             </div>
           ))}
           <p className={styles.hint}>
-            관세청에 화물이 잡히면(보통 출고 다음 날 밤) 30분 점검이 사전신고를 내요. 통관되면 낼 수
-            없어요.
+            관세청 화물 조회 뒤(보통 출고 다음 날 밤) 30분 점검이 사전신고 제출 · 통관 뒤엔 제출
+            불가
           </p>
         </Section>
       )}
@@ -123,12 +138,15 @@ export default function ImportDeclPage() {
           </span>
         }
         flush
+        fill="stretch"
+        bodyRef={pg.ref}
+        footer={!opened && <Pager {...pg.pager} unit="건" />}
       >
-        {data && data.items.length === 0 && <p className={styles.empty}>기록이 없어요.</p>}
+        {data && data.items.length === 0 && <p className={styles.empty}>기록 없음</p>}
         {data && data.items.length > 0 && (
           <div className={styles.table} role="table">
             {!mobile && (
-              <div className={`${styles.tr} ${styles.th}`} role="row">
+              <div className={`${styles.tr} ${styles.th}`} role="row" data-fit-head>
                 <span>상태</span>
                 <span>신청번호</span>
                 <span>구분</span>
@@ -138,8 +156,8 @@ export default function ImportDeclPage() {
                 <span>전송</span>
               </div>
             )}
-            {data.items.map((d) => (
-              <div key={d.id} className={styles.rowWrap}>
+            {(opened ? [opened] : pg.visible).map((d) => (
+              <div key={d.id} className={styles.rowWrap} data-fit-row>
                 <button
                   type="button"
                   className={styles.tr}

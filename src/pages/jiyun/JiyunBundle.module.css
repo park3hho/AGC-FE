@@ -61,24 +61,32 @@
   font-style: normal;
 }
 
+/* 상태 — 알약 대신 색 점 + 글자 (2026-12-13) */
 .tagGo,
 .tagWait {
-  padding: 2px 8px;
-  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 12px;
   font-weight: 600;
 }
 
+.tagGo::before,
+.tagWait::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
 .tagGo {
-  background: #e8f3ff;
   color: var(--color-primary);
 }
 
 .tagWait {
-  background: var(--color-bg-sub);
   color: var(--color-text-sub);
 }
-
 .gBody {
   display: flex;
   flex-direction: column;

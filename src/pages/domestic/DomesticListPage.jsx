@@ -4,9 +4,11 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { getDomesticList } from '@/api/domestic'
 import FilterBar from '@/components/common/FilterBar'
 import PageHeader from '@/components/common/PageHeader'
+import Pager from '@/components/common/Pager'
 import Section from '@/components/common/Section'
 import { DOMESTIC_STATUS, MARKETS } from '@/constants/orderConst'
 import { useMobile } from '@/hooks/useMobile'
+import { usePagedRows } from '@/hooks/usePagedRows'
 import styles from '../purchases/Purchases.module.css'
 
 // 모바일 글자 탭 4개 — 나머지(발송처리 · 취소)는 필터 시트
@@ -89,6 +91,8 @@ export default function DomesticListPage() {
     </select>
   )
 
+  const pg = usePagedRows(rows, { fallback: 56, reset: [status, q] })
+
   return (
     <main className="page-flat">
       <PageHeader title="국내 배송 기록" sub="국내 택배 송장 · 마켓 발송처리 · 배송 조회" />
@@ -142,7 +146,15 @@ export default function DomesticListPage() {
         {error && <p className="form-error">{error}</p>}
       </Section>
 
-      <Section name="송장 목록" id="list" sub={items && `${rows.length}건`} flush fill>
+      <Section
+        name="송장 목록"
+        id="list"
+        sub={items && `${rows.length}건`}
+        flush
+        fill="stretch"
+        bodyRef={pg.ref}
+        footer={<Pager {...pg.pager} unit="건" />}
+      >
         {items && rows.length === 0 && (
           <p className={styles.empty}>
             {items.length === 0
@@ -152,7 +164,7 @@ export default function DomesticListPage() {
         )}
         {rows.length > 0 && (
           <div className={styles.table} role="table" aria-label="국내 배송 기록">
-            <div className={`${styles.row} ${styles.head}`} role="row">
+            <div className={`${styles.row} ${styles.head}`} role="row" data-fit-head>
               <span role="columnheader">택배사 · 송장</span>
               <span role="columnheader">고객 주문</span>
               <span role="columnheader">상태 · 마지막 위치</span>
@@ -161,11 +173,12 @@ export default function DomesticListPage() {
                 마지막 조회 · 완료
               </span>
             </div>
-            {rows.map((d) => (
+            {pg.visible.map((d) => (
               <button
                 key={d.id}
                 type="button"
                 role="row"
+                data-fit-row
                 className={styles.row}
                 onClick={() => navigate(`/domestic/${d.id}`)}
               >

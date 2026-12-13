@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import { getJiyunBoxes, getJiyunList } from '@/api/jiyun'
-import Badge from '@/components/Badge'
 import PageHeader from '@/components/common/PageHeader'
 import FilterBar from '@/components/common/FilterBar'
+import Pager from '@/components/common/Pager'
 import Section from '@/components/common/Section'
 import {
   CHARGED_STATUS,
@@ -14,6 +14,7 @@ import {
   TRANSPORTS,
 } from '@/constants/orderConst'
 import { useMobile } from '@/hooks/useMobile'
+import { usePagedRows } from '@/hooks/usePagedRows'
 import styles from '../purchases/Purchases.module.css'
 
 // 모바일 글자 탭 4개 — 나머지(취소)는 필터 시트
@@ -95,6 +96,31 @@ export default function JiyunListPage() {
           ].some((v) => (v || '').toLowerCase().includes(word))),
     )
   }, [items, status, q])
+
+  // 스크롤 없음 (2026-12-13): 결제 대기 상자 · 집운 목록을 탭으로 한 번에 하나, 둘 다 페이지 넘김
+  const view = params.get('view') || 'boxes'
+  const groups = useMemo(() => (boxes ? groupBoxes(boxes) : []), [boxes])
+  const bg = usePagedRows(groups, { fallback: 160 })
+  const pg = usePagedRows(rows, { fallback: 64, reset: [status, q] })
+  const viewTabs = (
+    <span className={styles.ttabs} role="tablist" aria-label="보기">
+      {[
+        ['boxes', `결제 대기 상자 ${boxes ? boxes.length : ''}`],
+        ['list', `집운 목록 ${items ? rows.length : ''}`],
+      ].map(([k, label]) => (
+        <button
+          key={k}
+          type="button"
+          role="tab"
+          aria-selected={view === k}
+          className={`${styles.ttab} ${view === k ? styles.ttabOn : ''}`}
+          onClick={() => set({ view: k === 'boxes' ? null : k })}
+        >
+          {label}
+        </button>
+      ))}
+    </span>
+  )
 
   return (
     <main className="page-flat">
@@ -186,166 +212,182 @@ export default function JiyunListPage() {
         {error && <p className="form-error">{error}</p>}
       </Section>
 
-      <Section name="결제 대기 상자" id="boxes" sub={boxes && `${boxes.length}상자`}>
-        {boxes && boxes.length === 0 && <p className={styles.empty}>결제 대기 상자 없음</p>}
-        {boxes && boxes.length > 0 && (
-          <div className={styles.boxList}>
-            {groupBoxes(boxes).map((g) => (
-              <div key={g.receiver} className={styles.rcv}>
-                <div className={styles.rcvHead}>
-                  <b>{g.receiver}</b>
-                  <small className={styles.num}>
-                    {g.boxes.length}상자 · {(g.weightG / 1000).toFixed(1)}kg · 예상 ¥{g.feeCny}
-                  </small>
-                </div>
-                <div className={styles.lanes}>
-                  {g.boxes.map((b) => {
-                    const kg = (b.weightG || 0) / 1000
-                    const ready = b.ready
-                    return (
-                      <div key={b.code} className={styles.lane}>
-                        <div className={styles.laneTop}>
-                          <b className={styles.mono}>{b.code}</b>
-                          <small className={styles.num}>
-                            {b.feeCny != null ? `¥${b.feeCny}` : '-'}
-                          </small>
-                        </div>
-                        <div className={styles.kgBar}>
-                          <i style={{ width: `${Math.min(100, (kg / 30) * 100)}%` }} />
-                        </div>
-                        <div className={styles.laneTop}>
-                          <small className={styles.num}>
-                            {b.weightG ? `${kg.toFixed(1)} / 30kg` : '무게 미확인'} · 입고{' '}
-                            {b.arrived}/{b.total}
-                          </small>
-                          <span
-                            className={styles.st}
-                            data-tone={
-                              ready ? 'success' : b.status === 'confirmed' ? 'warning' : 'primary'
-                            }
-                          >
-                            <i />
-                            {ready ? '입고 완료 · 결제 가능' : b.statusLabel}
-                          </span>
-                        </div>
-                        <ul className={styles.laneItems}>
-                          {b.contents.length ? (
-                            b.contents.map((c, k) => (
-                              <li key={k} title={`${c.orderCode} ${c.label}`}>
-                                <span>
-                                  <span className={styles.mono}>
-                                    {c.orderCode.replace(/^OR-/, '')}
-                                  </span>{' '}
-                                  {c.label}
-                                </span>
-                                <b className={styles.num}>×{c.units}</b>
+      {view === 'boxes' && (
+        <Section
+          name="결제 대기 상자"
+          id="boxes"
+          title={false}
+          action={viewTabs}
+          fill="stretch"
+          bodyRef={bg.ref}
+          footer={<Pager {...bg.pager} unit="명" />}
+        >
+          {boxes && boxes.length === 0 && <p className={styles.empty}>결제 대기 상자 없음</p>}
+          {boxes && boxes.length > 0 && (
+            <div className={styles.boxList}>
+              {bg.visible.map((g) => (
+                <div key={g.receiver} className={styles.rcv} data-fit-row>
+                  <div className={styles.rcvHead}>
+                    <b>{g.receiver}</b>
+                    <small className={styles.num}>
+                      {g.boxes.length}상자 · {(g.weightG / 1000).toFixed(1)}kg · 예상 ¥{g.feeCny}
+                    </small>
+                  </div>
+                  <div className={styles.lanes}>
+                    {g.boxes.map((b) => {
+                      const kg = (b.weightG || 0) / 1000
+                      const ready = b.ready
+                      return (
+                        <div key={b.code} className={styles.lane}>
+                          <div className={styles.laneTop}>
+                            <b className={styles.mono}>{b.code}</b>
+                            <small className={styles.num}>
+                              {b.feeCny != null ? `¥${b.feeCny}` : '-'}
+                            </small>
+                          </div>
+                          <div className={styles.kgBar}>
+                            <i style={{ width: `${Math.min(100, (kg / 30) * 100)}%` }} />
+                          </div>
+                          <div className={styles.laneTop}>
+                            <small className={styles.num}>
+                              {b.weightG ? `${kg.toFixed(1)} / 30kg` : '무게 미확인'} · 입고{' '}
+                              {b.arrived}/{b.total}
+                            </small>
+                            <span
+                              className={styles.st}
+                              data-tone={
+                                ready ? 'success' : b.status === 'confirmed' ? 'warning' : 'primary'
+                              }
+                            >
+                              <i />
+                              {ready ? '입고 완료 · 결제 가능' : b.statusLabel}
+                            </span>
+                          </div>
+                          <ul className={styles.laneItems}>
+                            {b.contents.length ? (
+                              b.contents.map((c, k) => (
+                                <li key={k} title={`${c.orderCode} ${c.label}`}>
+                                  <span>
+                                    <span className={styles.mono}>
+                                      {c.orderCode.replace(/^OR-/, '')}
+                                    </span>{' '}
+                                    {c.label}
+                                  </span>
+                                  <b className={styles.num}>×{c.units}</b>
+                                </li>
+                              ))
+                            ) : (
+                              <li>
+                                <span>구성 미확인</span>
                               </li>
-                            ))
-                          ) : (
-                            <li>
-                              <span>구성 미확인</span>
-                            </li>
-                          )}
-                        </ul>
-                      </div>
-                    )
-                  })}
+                            )}
+                          </ul>
+                        </div>
+                      )
+                    })}
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </Section>
-      <Section name="집운 목록" id="list" sub={items && `${rows.length}건`} flush fill>
-        {items && rows.length === 0 && (
-          <p className={styles.empty}>
-            {items.length === 0
-              ? '아직 집운 기록이 없어요. 주문 접수 › 추적 기록에서 국제 발송 칸이나 "집운 기록하기"를 눌러 적어요.'
-              : '조건에 맞는 집운 기록이 없어요'}
-          </p>
-        )}
-        {rows.length > 0 && (
-          <div className={styles.table} role="table" aria-label="집운 기록">
-            <div className={`${styles.row} ${styles.head}`} role="row">
-              <span role="columnheader">자사 · 집운 번호 · 소포</span>
-              <span role="columnheader">고객 주문</span>
-              <span role="columnheader">상태 · 송장</span>
-              <span role="columnheader">요청 · 출고</span>
-              <span role="columnheader" className={styles.num}>
-                배송비 · 실제 청구
-              </span>
+              ))}
             </div>
-            {rows.map((j) => (
-              <button
-                key={j.id}
-                type="button"
-                role="row"
-                className={styles.row}
-                onClick={() =>
-                  navigate(`/orders/jiyun/${j.id}/edit?order=${j.order.id}&from=jiyun`)
-                }
-              >
-                <span role="cell" className={styles.main}>
-                  <b className={styles.mono}>{j.bundleCode || '-'}</b>
-                  <small className={styles.mono}>{j.jiyunNo}</small>
-                  <small>
-                    {j.packages.length ? `소포 ${j.packages.length}개` : '소포 미입력'}
-                    {j.weightKg && ` · ${j.weightKg}kg`}
-                    {j.transport && ` · ${TRANSPORTS[j.transport]}`}
-                  </small>
+          )}
+        </Section>
+      )}
+      {view === 'list' && (
+        <Section
+          name="집운 목록"
+          id="list"
+          title={false}
+          action={viewTabs}
+          flush
+          fill="stretch"
+          bodyRef={pg.ref}
+          footer={<Pager {...pg.pager} unit="건" />}
+        >
+          {items && rows.length === 0 && (
+            <p className={styles.empty}>
+              {items.length === 0
+                ? '아직 집운 기록이 없어요. 주문 접수 › 추적 기록에서 국제 발송 칸이나 "집운 기록하기"를 눌러 적어요.'
+                : '조건에 맞는 집운 기록이 없어요'}
+            </p>
+          )}
+          {rows.length > 0 && (
+            <div className={styles.table} role="table" aria-label="집운 기록">
+              <div className={`${styles.row} ${styles.head}`} role="row" data-fit-head>
+                <span role="columnheader">자사 · 집운 번호 · 소포</span>
+                <span role="columnheader">고객 주문</span>
+                <span role="columnheader">상태 · 송장</span>
+                <span role="columnheader">요청 · 출고</span>
+                <span role="columnheader" className={styles.num}>
+                  배송비 · 실제 청구
                 </span>
-                <span role="cell" className={styles.main}>
-                  <b>
-                    <span className={styles.mono}>{j.order.code}</span> ·{' '}
-                    {MARKETS[j.order.market]?.label}
-                  </b>
-                  <small>
-                    {j.order.productName} ×{j.order.quantity}
-                  </small>
-                </span>
-                <span role="cell" className={styles.main}>
-                  {mobile ? (
+              </div>
+              {pg.visible.map((j) => (
+                <button
+                  key={j.id}
+                  type="button"
+                  role="row"
+                  data-fit-row
+                  className={styles.row}
+                  onClick={() =>
+                    navigate(`/orders/jiyun/${j.id}/edit?order=${j.order.id}&from=jiyun`)
+                  }
+                >
+                  <span role="cell" className={styles.main}>
+                    <b className={styles.mono}>{j.bundleCode || '-'}</b>
+                    <small className={styles.mono}>{j.jiyunNo}</small>
+                    <small>
+                      {j.packages.length ? `소포 ${j.packages.length}개` : '소포 미입력'}
+                      {j.weightKg && ` · ${j.weightKg}kg`}
+                      {j.transport && ` · ${TRANSPORTS[j.transport]}`}
+                    </small>
+                  </span>
+                  <span role="cell" className={styles.main}>
+                    <b>
+                      <span className={styles.mono}>{j.order.code}</span> ·{' '}
+                      {MARKETS[j.order.market]?.label}
+                    </b>
+                    <small>
+                      {j.order.productName} ×{j.order.quantity}
+                    </small>
+                  </span>
+                  <span role="cell" className={styles.main}>
                     <span className={styles.st} data-tone={JIYUN_STATUS[j.status]?.tone}>
                       <i />
                       {JIYUN_STATUS[j.status]?.label || j.status}
                     </span>
-                  ) : (
-                    <Badge tone={JIYUN_STATUS[j.status]?.tone}>
-                      {JIYUN_STATUS[j.status]?.label || j.status}
-                    </Badge>
-                  )}
-                  <small>
-                    {j.krTrackingNo
-                      ? `${j.krCourierName} ${j.krTrackingNo}`.trim()
-                      : j.hbl
-                        ? `H B/L ${j.hbl}`
-                        : '송장 없음'}
-                  </small>
-                </span>
-                <span role="cell" className={styles.main}>
-                  <span>요청 {kst(j.requestedAt)}</span>
-                  <small>출고 {kst(j.dispatchedAt)}</small>
-                </span>
-                <span role="cell" className={`${styles.num} ${styles.main} ${styles.payCell}`}>
-                  <span>
-                    {j.feeCny ? `¥${j.feeCny}` : '-'}
-                    {j.payMethod && <small> · {PAY_METHOD[j.payMethod]}</small>}
+                    <small>
+                      {j.krTrackingNo
+                        ? `${j.krCourierName} ${j.krTrackingNo}`.trim()
+                        : j.hbl
+                          ? `H B/L ${j.hbl}`
+                          : '송장 없음'}
+                    </small>
                   </span>
-                  <small className={j.chargedStatus === 'none' ? styles.warn : ''}>
-                    {j.chargedKrw !== ''
-                      ? `₩${Number(j.chargedKrw).toLocaleString('ko-KR')}`
-                      : j.payAmount
-                        ? `${j.payCurrency} ${j.payAmount}`
-                        : '결제 미기록'}
-                    {(j.chargedKrw !== '' || j.payAmount) &&
-                      ` · ${CHARGED_STATUS[j.chargedStatus]?.label}`}
-                  </small>
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
-      </Section>
+                  <span role="cell" className={styles.main}>
+                    <span>요청 {kst(j.requestedAt)}</span>
+                    <small>출고 {kst(j.dispatchedAt)}</small>
+                  </span>
+                  <span role="cell" className={`${styles.num} ${styles.main} ${styles.payCell}`}>
+                    <span>
+                      {j.feeCny ? `¥${j.feeCny}` : '-'}
+                      {j.payMethod && <small> · {PAY_METHOD[j.payMethod]}</small>}
+                    </span>
+                    <small className={j.chargedStatus === 'none' ? styles.warn : ''}>
+                      {j.chargedKrw !== ''
+                        ? `₩${Number(j.chargedKrw).toLocaleString('ko-KR')}`
+                        : j.payAmount
+                          ? `${j.payCurrency} ${j.payAmount}`
+                          : '결제 미기록'}
+                      {(j.chargedKrw !== '' || j.payAmount) &&
+                        ` · ${CHARGED_STATUS[j.chargedStatus]?.label}`}
+                    </small>
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </Section>
+      )}
     </main>
   )
 }
