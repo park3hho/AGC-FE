@@ -256,9 +256,7 @@
 
 /* 집운 기록 › 결제 대기 상자 — 받는 사람별 상자 나란히 (목업 B, 2026-11-27) */
 .boxList {
-  max-height: 300px;
-  overflow-y: auto;
-  padding: 0 12px;
+  padding: 0 12px; /* 스크롤 대신 받는 사람 단위 페이지 넘김 (2026-12-13) */
 }
 .rcv {
   padding: 10px 0;
