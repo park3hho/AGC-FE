@@ -591,6 +591,8 @@ const NEXT_DESC = {
 const KIND_TITLE = { todo: '내가 할 일', wait: '기다리는 중', none: '지금 상태' }
 const KIND_PREFIX = { todo: '할 일', wait: '기다림', none: '' }
 
+const EV_PAGE = 8 // 모바일 기록 한 페이지
+
 function MobileOrderDetail({
   detail, // getOrder 결과
   purchases, // 타오바오 구매 (null = 불러오는 중)
@@ -607,7 +609,8 @@ function MobileOrderDetail({
   onUpload,
 }) {
   const devMode = useDevMode()
-  const [tab, setTab] = useState('info')
+  const [tab, setTab] = useState('product')
+  const [evPage, setEvPage] = useState(1) // 기록 페이지 (스크롤 대신, 2026-12-13)
   const [more, setMore] = useState(false)
   const [evOpen, setEvOpen] = useState(null) // 내용을 펼친 기록 줄
   if (!detail) {
@@ -630,7 +633,8 @@ function MobileOrderDetail({
   const done = stepsDone(o, extra)
   const pc = PCCC_STATUS[o.pcccStatus] || PCCC_STATUS.pending
   const tabs = [
-    ['info', '주문 정보'],
+    ['product', '상품'],
+    ['info', '받는 분'],
     ['trace', `기록 ${detail.events.length}`],
     ['money', '금액'],
     ...(devMode && detail.raw ? [['raw', '원본']] : []),
@@ -740,7 +744,81 @@ function MobileOrderDetail({
 
       <div className={styles.mBody}>
         {error && <p className="form-error">{error}</p>}
-        {tab === 'info' && <OrderProduct order={o} sourcing={detail.sourcing} />}
+        {tab === 'product' && (
+          <>
+            <OrderProduct order={o} sourcing={detail.sourcing} bare />
+            <dl className={styles.mKv}>
+              {src && (
+                <>
+                  <dt>타오바오</dt>
+                  <dd>
+                    {src.taobaoUrl ? (
+                      <a href={src.taobaoUrl} target="_blank" rel="noreferrer">
+                        {src.productTitle || src.productCode} ↗
+                      </a>
+                    ) : (
+                      src.productTitle || src.productCode
+                    )}
+                    {(src.option1 || src.taobaoQty) && (
+                      <small className={styles.weak}>
+                        {' '}
+                        · {[src.option1, src.option2].filter(Boolean).join(' / ')}
+                        {src.taobaoQty ? ` × ${src.taobaoQty}` : ''}
+                      </small>
+                    )}
+                  </dd>
+                  <dd />
+                </>
+              )}
+              {purchases?.length > 0 && (
+                <>
+                  <dt>구매</dt>
+                  <dd>
+                    {purchases.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        className={styles.mLink}
+                        onClick={() => onPurchase(p.id)}
+                      >
+                        {p.taobaoOrderNo || '구매'} · {CN_STATUS[p.cnStatus]?.label || p.cnStatus}
+                      </button>
+                    ))}
+                  </dd>
+                  <dd />
+                </>
+              )}
+              {jiyuns?.length > 0 && (
+                <>
+                  <dt>집운</dt>
+                  <dd>
+                    {jiyuns.map((j) => (
+                      <button
+                        key={j.id}
+                        type="button"
+                        className={styles.mLink}
+                        onClick={() => onJiyun(j.id)}
+                      >
+                        {j.jiyunNo || '집운'}
+                        {j.krTrackingNo ? ` · 송장 ${j.krTrackingNo}` : ''}
+                      </button>
+                    ))}
+                  </dd>
+                  <dd />
+                </>
+              )}
+              {jiyuns?.some((j) => j.status === 'dispatched') && (
+                <>
+                  <dt>수입신고</dt>
+                  <dd>
+                    <DeclLine order={detail.order} />
+                  </dd>
+                  <dd />
+                </>
+              )}
+            </dl>
+          </>
+        )}
         {tab === 'info' && (
           <dl className={styles.mKv}>
             <dt>받는 분</dt>
@@ -807,80 +885,21 @@ function MobileOrderDetail({
             <dd>
               <CopyButton value={o.orderNo} />
             </dd>
-            {src && (
-              <>
-                <dt>타오바오</dt>
-                <dd>
-                  {src.taobaoUrl ? (
-                    <a href={src.taobaoUrl} target="_blank" rel="noreferrer">
-                      {src.productTitle || src.productCode} ↗
-                    </a>
-                  ) : (
-                    src.productTitle || src.productCode
-                  )}
-                  {(src.option1 || src.taobaoQty) && (
-                    <small className={styles.weak}>
-                      {' '}
-                      · {[src.option1, src.option2].filter(Boolean).join(' / ')}
-                      {src.taobaoQty ? ` × ${src.taobaoQty}` : ''}
-                    </small>
-                  )}
-                </dd>
-                <dd />
-              </>
-            )}
-            {purchases?.length > 0 && (
-              <>
-                <dt>구매</dt>
-                <dd>
-                  {purchases.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      className={styles.mLink}
-                      onClick={() => onPurchase(p.id)}
-                    >
-                      {p.taobaoOrderNo || '구매'} · {CN_STATUS[p.cnStatus]?.label || p.cnStatus}
-                    </button>
-                  ))}
-                </dd>
-                <dd />
-              </>
-            )}
-            {jiyuns?.length > 0 && (
-              <>
-                <dt>집운</dt>
-                <dd>
-                  {jiyuns.map((j) => (
-                    <button
-                      key={j.id}
-                      type="button"
-                      className={styles.mLink}
-                      onClick={() => onJiyun(j.id)}
-                    >
-                      {j.jiyunNo || '집운'}
-                      {j.krTrackingNo ? ` · 송장 ${j.krTrackingNo}` : ''}
-                    </button>
-                  ))}
-                </dd>
-                <dd />
-              </>
-            )}
-            {jiyuns?.some((j) => j.status === 'dispatched') && (
-              <>
-                <dt>수입신고</dt>
-                <dd>
-                  <DeclLine order={detail.order} />
-                </dd>
-                <dd />
-              </>
-            )}
           </dl>
         )}
 
+        {tab === 'trace' && detail.events.length > EV_PAGE && (
+          <Pager
+            page={evPage}
+            pageCount={Math.ceil(detail.events.length / EV_PAGE)}
+            total={detail.events.length}
+            unit="건"
+            onChange={setEvPage}
+          />
+        )}
         {tab === 'trace' && (
           <ol className={styles.mEvents}>
-            {detail.events.map((e) => (
+            {detail.events.slice((evPage - 1) * EV_PAGE, evPage * EV_PAGE).map((e) => (
               <li key={e.id}>
                 <button type="button" onClick={() => setEvOpen(evOpen === e.id ? null : e.id)}>
                   <time>{kstTime(occurredOf(e))}</time>
@@ -913,6 +932,7 @@ function MobileOrderDetail({
             onShowRaw={() => devMode && setTab('raw')}
             onPurchase={onPurchase}
             onJiyun={onJiyun}
+            bare
           />
         )}
 
