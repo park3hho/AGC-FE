@@ -135,14 +135,14 @@ export default function ShopAnalyticsPage() {
   const VIEWS = mobile
     ? [
         ['summary', '요약'],
-        ['days', '날짜별'],
+        ['days', '날짜'],
         ['sources', '유입'],
-        ['funnel', '구매 단계'],
+        ['funnel', '단계'],
         ['products', '상품'],
         ['pages', '화면'],
         ['devices', '기기'],
         ['traffic', '무효'],
-        ['detail', '무효 상세'],
+        ['detail', '상세'],
       ]
     : [
         ['days', '날짜별'],

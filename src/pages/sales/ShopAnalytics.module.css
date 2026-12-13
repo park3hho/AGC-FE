@@ -145,6 +145,9 @@
   .trafficKinds {
     grid-template-columns: 1fr;
   }
+  .trafficDays {
+    height: 90px;
+  }
 }
 
 /* 보기 묶음 — 섹션 나란히 (1px 선, 틈 0) · 모바일은 한 칸 (2026-12-13 스크롤 없음) */
