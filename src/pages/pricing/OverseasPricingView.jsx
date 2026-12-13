@@ -43,7 +43,7 @@ export default function OverseasPricingView({ product, survey }) {
         name="옵션별 가격"
         id="overseas-options"
         flush
-        sub={fx ? `달러 환율 ${Number(fx.rule ? fx.fx && 0 : 0) || ''}` : null}
+        sub={fx?.usdFx ? `1달러 ${Number(fx.usdFx).toLocaleString('ko-KR')}원 · 원가 = (상품가 + 배송비) × 환율 × ${fx.rule?.card_fx_buffer || '1.015'}` : null}
         action={<Link to="/pricing/shop">자사몰 판매가 전체</Link>}
       >
         {error && <p className={`form-error ${styles.msg}`}>{error}</p>}
