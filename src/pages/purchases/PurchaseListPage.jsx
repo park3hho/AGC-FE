@@ -2,12 +2,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import { getPurchases } from '@/api/taobaoPurchase'
-import Badge from '@/components/Badge'
 import PageHeader from '@/components/common/PageHeader'
 import FilterBar from '@/components/common/FilterBar'
+import Pager from '@/components/common/Pager'
 import Section from '@/components/common/Section'
 import { CHARGED_STATUS, CN_STATUS, MARKETS, PAY_METHOD } from '@/constants/orderConst'
 import { useMobile } from '@/hooks/useMobile'
+import { usePagedRows } from '@/hooks/usePagedRows'
 import styles from './Purchases.module.css'
 
 // 'MM-DD HH:mm' (KST)
@@ -70,6 +71,8 @@ export default function PurchaseListPage() {
     )
   }, [items, status, q])
 
+  const pg = usePagedRows(rows, { fallback: 56, reset: [status, q] })
+
   return (
     <main className="page-flat">
       <PageHeader
@@ -128,32 +131,40 @@ export default function PurchaseListPage() {
             </FilterBar>
           </div>
         ) : (
-        <div className={styles.filters}>
-          <input
-            className={`form-input ${styles.search}`}
-            placeholder="타오바오 주문번호 · 판매처 · 운송장 · OR 코드 · 상품명"
-            aria-label="타오바오 구매 검색"
-            value={q}
-            onChange={(e) => set({ q: e.target.value })}
-          />
-          <div className={styles.chips}>
-            {FILTERS.map((k) => (
-              <button
-                key={k}
-                type="button"
-                className={`${styles.chip} ${status === k ? styles.chipOn : ''}`}
-                onClick={() => set({ status: k })}
-              >
-                {k === 'all' ? '전체' : CN_STATUS[k].label} {counts[k] || 0}
-              </button>
-            ))}
+          <div className={styles.filters}>
+            <input
+              className={`form-input ${styles.search}`}
+              placeholder="타오바오 주문번호 · 판매처 · 운송장 · OR 코드 · 상품명"
+              aria-label="타오바오 구매 검색"
+              value={q}
+              onChange={(e) => set({ q: e.target.value })}
+            />
+            <div className={styles.chips}>
+              {FILTERS.map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  className={`${styles.chip} ${status === k ? styles.chipOn : ''}`}
+                  onClick={() => set({ status: k })}
+                >
+                  {k === 'all' ? '전체' : CN_STATUS[k].label} {counts[k] || 0}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
         )}
         {error && <p className="form-error">{error}</p>}
       </Section>
 
-      <Section name="구매 목록" id="list" sub={items && `${rows.length}건`} flush fill>
+      <Section
+        name="구매 목록"
+        id="list"
+        sub={items && `${rows.length}건`}
+        flush
+        fill="stretch"
+        bodyRef={pg.ref}
+        footer={<Pager {...pg.pager} unit="건" />}
+      >
         {items && rows.length === 0 && (
           <p className={styles.empty}>
             {items.length === 0
@@ -163,7 +174,7 @@ export default function PurchaseListPage() {
         )}
         {rows.length > 0 && (
           <div className={styles.table} role="table" aria-label="타오바오 구매">
-            <div className={`${styles.row} ${styles.head}`} role="row">
+            <div className={`${styles.row} ${styles.head}`} role="row" data-fit-head>
               <span role="columnheader">타오바오 주문 · 판매처</span>
               <span role="columnheader">고객 주문</span>
               <span role="columnheader">중국 내 배송</span>
@@ -172,11 +183,12 @@ export default function PurchaseListPage() {
                 결제 · 실제 청구
               </span>
             </div>
-            {rows.map((p) => (
+            {pg.visible.map((p) => (
               <button
                 key={p.id}
                 type="button"
                 role="row"
+                data-fit-row
                 className={styles.row}
                 onClick={() =>
                   navigate(`/orders/purchases/${p.id}/edit?order=${p.order.id}&from=purchases`)
@@ -196,16 +208,10 @@ export default function PurchaseListPage() {
                   </small>
                 </span>
                 <span role="cell" className={styles.main}>
-                  {mobile ? (
-                    <span className={styles.st} data-tone={CN_STATUS[p.cnStatus]?.tone}>
-                      <i />
-                      {CN_STATUS[p.cnStatus]?.label || p.cnStatus}
-                    </span>
-                  ) : (
-                    <Badge tone={CN_STATUS[p.cnStatus]?.tone}>
-                      {CN_STATUS[p.cnStatus]?.label || p.cnStatus}
-                    </Badge>
-                  )}
+                  <span className={styles.st} data-tone={CN_STATUS[p.cnStatus]?.tone}>
+                    <i />
+                    {CN_STATUS[p.cnStatus]?.label || p.cnStatus}
+                  </span>
                   <small>
                     {p.cnCourier || p.cnTrackingNo
                       ? `${p.cnCourier} ${p.cnTrackingNo}`.trim()
