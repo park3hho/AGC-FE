@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { addAlipayTopup, deleteAlipayTopup, getAlipayLedger } from '@/api/alipay'
 import PageHeader from '@/components/common/PageHeader'
@@ -89,6 +89,12 @@ export default function AlipayBalancePage() {
     }
   }
 
+  const lots = useMemo(() => [...(data?.lots || [])].reverse(), [data]) // 최근 충전 위
+  const items = useMemo(() => data?.items || [], [data])
+  // 스크롤 대신 페이지 넘김 (2026-12-13) — 훅은 이른 return 앞
+  const lpg = usePagedRows(lots, { fallback: 44 })
+  const spg = usePagedRows(items, { fallback: 44 })
+
   if (error) {
     return (
       <main className="page-flat">
@@ -99,13 +105,7 @@ export default function AlipayBalancePage() {
   }
   if (!data) return null
 
-  const lots = [...(data.lots || [])].reverse() // 최근 충전 위
-  const items = data.items || []
   const shortAny = items.some((s) => Number(s.short_cny) > 0)
-
-  // 스크롤 대신 페이지 넘김 (2026-12-13)
-  const lpg = usePagedRows(lots, { fallback: 44 })
-  const spg = usePagedRows(items, { fallback: 44 })
 
   return (
     <main className="page-flat">

@@ -420,3 +420,28 @@
     white-space: nowrap;
   }
 }
+
+/* 모바일 확인 대기열 줄 줄이기 — 머리줄 숨김, 사유·검색어 한 줄 (2026-12-13) */
+@media (max-width: 600px) {
+  .qrow.head {
+    display: none;
+  }
+
+  .qrow {
+    gap: 2px var(--space-2);
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .qrow > :nth-child(3) small,
+  .qrow > :nth-child(4) small,
+  .qrow > :nth-child(4)[data-label]::before,
+  .qrow > :nth-child(6)[data-label]::before {
+    display: none;
+  }
+
+  .qrow > :nth-child(6) small {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
