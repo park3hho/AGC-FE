@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react'
 
-import { categoryLabel, getProductCategories, updateProductInfo } from '@/api/product'
+import {
+  categoryLabel,
+  getProductCategories,
+  getProductSources,
+  updateProductInfo,
+} from '@/api/product'
+import SourceSelects from '@/components/SourceSelects'
 import Section from '@/components/common/Section'
 import styles from './ProductDetail.module.css'
 
@@ -31,8 +37,14 @@ export default function ProductInfoSection({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [cats, setCats] = useState(null) // 분류 코드 → 이름 (자사몰 메뉴와 같은 값)
+  const [sources, setSources] = useState(null) // 구매 국가·플랫폼 코드 → 이름 (BE core/source_config.py)
   useEffect(() => {
-    getProductCategories().then(setCats).catch(() => {})
+    getProductCategories()
+      .then(setCats)
+      .catch(() => {})
+    getProductSources()
+      .then(setSources)
+      .catch(() => {})
   }, [])
 
   const empty = INFO_FIELDS.filter((f) => f.key !== 'allergens' && !product[f.key]).length
@@ -43,6 +55,8 @@ export default function ProductInfoSection({
       category: product.category,
       subcategory: product.subcategory,
       teaForm: product.teaForm,
+      sourceCountry: product.sourceCountry,
+      sourcePlatform: product.sourcePlatform,
     })
     setError('')
     setEditing(true)
@@ -101,13 +115,17 @@ export default function ProductInfoSection({
                 id="info-category"
                 className="form-input"
                 value={form.category}
-                onChange={(e) => setForm({ ...form, category: e.target.value, subcategory: '', teaForm: '' })}
+                onChange={(e) =>
+                  setForm({ ...form, category: e.target.value, subcategory: '', teaForm: '' })
+                }
               >
-                {Object.entries(cats || { [form.category]: { label: form.category } }).map(([k, c]) => (
-                  <option key={k} value={k}>
-                    {c.label}
-                  </option>
-                ))}
+                {Object.entries(cats || { [form.category]: { label: form.category } }).map(
+                  ([k, c]) => (
+                    <option key={k} value={k}>
+                      {c.label}
+                    </option>
+                  ),
+                )}
               </select>
               <select
                 className="form-input"
@@ -138,7 +156,14 @@ export default function ProductInfoSection({
                 </select>
               )}
             </div>
-          </div>          {INFO_FIELDS.map((f) => (
+          </div>
+          <SourceSelects
+            idPrefix="info-source"
+            country={form.sourceCountry}
+            platform={form.sourcePlatform}
+            onChange={(v) => setForm({ ...form, ...v })}
+          />
+          {INFO_FIELDS.map((f) => (
             <div key={f.key} className="form-group">
               <label className="form-label" htmlFor={`info-${f.key}`}>
                 {f.label}
@@ -169,7 +194,18 @@ export default function ProductInfoSection({
         <dl className={styles.infoRows}>
           <div className={styles.infoRow}>
             <dt>분류</dt>
-            <dd className={product.subcategory ? '' : styles.infoEmpty}>{categoryLabel(cats, product)}</dd>
+            <dd className={product.subcategory ? '' : styles.infoEmpty}>
+              {categoryLabel(cats, product)}
+            </dd>
+          </div>
+          <div className={styles.infoRow}>
+            <dt>구매처</dt>
+            <dd>
+              {[
+                sources?.countries?.[product.sourceCountry] || product.sourceCountry,
+                sources?.platforms?.[product.sourcePlatform] || product.sourcePlatform,
+              ].join(' · ')}
+            </dd>
           </div>
           {INFO_FIELDS.map((f) => (
             <div key={f.key} className={styles.infoRow}>

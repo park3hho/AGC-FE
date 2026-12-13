@@ -1,0 +1,9 @@
+/* 구매 국가 · 구매 플랫폼 — 두 칸을 한 줄에 (2026-12-13) */
+.row {
+  display: flex;
+  gap: 8px;
+}
+.row > :global(.form-group) {
+  flex: 1;
+  min-width: 0;
+}

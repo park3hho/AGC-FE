@@ -29,6 +29,9 @@ const toProduct = (p) => ({
   category: p.category || 'beverage',
   subcategory: p.subcategory || '',
   teaForm: p.tea_form || '',
+  // 구매처 — 어느 나라 어느 플랫폼에서 사 오는 제품인가 (코드 목록: getProductSources). 기본 CN · taobao
+  sourceCountry: p.source_country || 'CN',
+  sourcePlatform: p.source_platform || 'taobao',
   addedAt: toKstDate(p.created_at), // 제품 코드 추가일
   createdAt: p.created_at, // 제품 추가 시각 (ISO) — 리서치 시작
   surveyCount: p.survey_count ?? 0,
@@ -100,6 +103,18 @@ export const getProductCategories = () => {
   return categoriesPromise
 }
 
+// 구매 국가·플랫폼 코드와 이름 — { countries: { CN: '중국', … }, platforms: { taobao: '타오바오', … } }. 한 번 받아 둔다 (BE core/source_config.py)
+let sourcesPromise = null
+export const getProductSources = () => {
+  sourcesPromise ||= request('/products/sources', { errorMsg: '구매처 목록을 불러오지 못했어요' })
+    .then((d) => ({ countries: d.countries, platforms: d.platforms }))
+    .catch((e) => {
+      sourcesPromise = null
+      throw e
+    })
+  return sourcesPromise
+}
+
 // 분류 이름 — '음료 › 차음료'. 목록을 아직 못 받았으면 코드 그대로
 export const categoryLabel = (cats, p) => {
   const c = cats?.[p.category]
@@ -138,6 +153,8 @@ export const updateProductInfo = async (id, info) => {
       category: info.category || 'beverage',
       subcategory: info.subcategory || null,
       tea_form: info.category === 'tea' ? info.teaForm || null : null,
+      ...(info.sourceCountry ? { source_country: info.sourceCountry } : {}),
+      ...(info.sourcePlatform ? { source_platform: info.sourcePlatform } : {}),
     },
     errorMsg: '제품 정보를 저장하지 못했어요',
   })
@@ -198,13 +215,24 @@ export const updateProductMainPhotos = async (id, { photoPath, hoverPhotoPath })
 }
 
 // photoFile: File? — 있으면 먼저 올리고 받은 주소로 등록한다
-export const createProduct = async ({ titleCn, titleKo, photoFile }) => {
+export const createProduct = async ({
+  titleCn,
+  titleKo,
+  photoFile,
+  sourceCountry,
+  sourcePlatform,
+}) => {
   const photoUrl = photoFile ? await uploadPhoto(photoFile) : null
   const data = await request('/products', {
     method: 'POST',
-    body: { title_cn: titleCn, title_ko: titleKo || null, photo_url: photoUrl },
+    body: {
+      title_cn: titleCn,
+      title_ko: titleKo || null,
+      photo_url: photoUrl,
+      ...(sourceCountry ? { source_country: sourceCountry } : {}),
+      ...(sourcePlatform ? { source_platform: sourcePlatform } : {}),
+    },
     errorMsg: '제품을 등록하지 못했어요',
   })
   return toProduct(data.product)
 }
-

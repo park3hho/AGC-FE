@@ -5,6 +5,7 @@ import { createProduct, getNextProductCode } from '@/api/product'
 import PageHeader from '@/components/common/PageHeader'
 import Section from '@/components/common/Section'
 import PhotoInput from '@/components/PhotoInput'
+import SourceSelects from '@/components/SourceSelects'
 import { todayKst } from '@/utils/date'
 import styles from '../Research.module.css'
 
@@ -16,6 +17,7 @@ export default function ProductNewPage() {
   const [photoFile, setPhotoFile] = useState(null)
   const [titleCn, setTitleCn] = useState('')
   const [titleKo, setTitleKo] = useState('')
+  const [source, setSource] = useState({ sourceCountry: 'CN', sourcePlatform: 'taobao' }) // 구매 국가·플랫폼 (기본 중국 · 타오바오)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -32,7 +34,12 @@ export default function ProductNewPage() {
 
     setSaving(true)
     try {
-      await createProduct({ titleCn: titleCn.trim(), titleKo: titleKo.trim(), photoFile })
+      await createProduct({
+        titleCn: titleCn.trim(),
+        titleKo: titleKo.trim(),
+        photoFile,
+        ...source,
+      })
       navigate('/research/products', { replace: true })
     } catch (err) {
       setError(err.message)
@@ -93,6 +100,13 @@ export default function ProductNewPage() {
                 placeholder="접이식 캠핑 의자 초경량"
               />
             </div>
+
+            <SourceSelects
+              idPrefix="new-source"
+              country={source.sourceCountry}
+              platform={source.sourcePlatform}
+              onChange={setSource}
+            />
           </div>
         </div>
       </Section>

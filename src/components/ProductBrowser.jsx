@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
-import { getProducts } from '@/api/product'
+import { getProductSources, getProducts } from '@/api/product'
 import Badge from '@/components/Badge'
 import Icon from '@/components/Icon'
 import Thumb from '@/components/Thumb'
@@ -22,9 +22,7 @@ const matchStatus = (p, status) => {
   if (status === 'all') return true
   // 할 일 = 판매가를 아직 안 정했거나, 채택한 묶음 판매가가 빈 제품
   if (status === 'todo')
-    return (
-      ['pending', 'partial', 'noship'].includes(p.pricingStatus) || p.bundleUnpriced > 0
-    )
+    return ['pending', 'partial', 'noship'].includes(p.pricingStatus) || p.bundleUnpriced > 0
   return p.pricingStatus === status
 }
 
@@ -33,7 +31,7 @@ const minPrice = (p) =>
 
 // 제품 목록 — 섹션 '검색·필터' + '제품 목록' (데스크탑 표 / 모바일 행 목록, DESIGN.md §4.4)
 // 목록은 남은 높이를 채우고, 그 높이에 들어가는 행 수만큼 한 페이지로 보여준다 (스크롤 대신 페이지 넘김)
-// 검색어·필터·정렬·페이지는 주소(?q=&status=&sort=&page=)에 둔다 — 뒤로 가기 해도 그대로
+// 검색어·필터·정렬·페이지는 주소(?q=&status=&country=&platform=&sort=&page=)에 둔다 — 뒤로 가기 해도 그대로
 export default function ProductBrowser({
   onOpen, // function(product): 행을 눌렀을 때
   defaultStatus = 'all', // string?: 처음 필터 (PRICING_STATUS_FILTERS 키)
@@ -42,18 +40,24 @@ export default function ProductBrowser({
   const [params, setParams] = useSearchParams()
   const [items, setItems] = useState(null)
   const [error, setError] = useState('')
+  const [sources, setSources] = useState(null) // 구매 국가·플랫폼 코드 → 이름 (필터 선택지)
   const listRef = useRef(null)
   const pageSize = useFitRows(listRef, { fallback: 49 })
 
   const q = params.get('q') || ''
   const status = params.get('status') || defaultStatus
   const sort = params.get('sort') || 'recent'
+  const country = params.get('country') || '' // 구매 국가 필터 (빈 값 = 전체)
+  const platform = params.get('platform') || '' // 구매 플랫폼 필터
   const page = Number(params.get('page')) || 1
 
   useEffect(() => {
     getProducts()
       .then(setItems)
       .catch((err) => setError(err.message))
+    getProductSources()
+      .then(setSources)
+      .catch(() => {})
   }, [])
 
   const set = (patch) => {
@@ -69,10 +73,12 @@ export default function ProductBrowser({
     const list = (items || []).filter(
       (p) =>
         matchStatus(p, status) &&
+        (!country || p.sourceCountry === country) &&
+        (!platform || p.sourcePlatform === platform) &&
         (!word || [p.code, p.titleKo, p.titleCn].some((v) => v.toLowerCase().includes(word))),
     )
     return sort === 'price' ? [...list].sort((a, b) => minPrice(a) - minPrice(b)) : list
-  }, [items, q, status, sort])
+  }, [items, q, status, sort, country, platform])
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
   const current = Math.min(page, pageCount)
@@ -114,6 +120,36 @@ export default function ProductBrowser({
               </option>
             ))}
           </select>
+          {sources && (
+            <>
+              <select
+                className={`form-input ${styles.select}`}
+                aria-label="구매 국가"
+                value={country}
+                onChange={(e) => set({ country: e.target.value })}
+              >
+                <option value="">구매 국가: 전체</option>
+                {Object.entries(sources.countries).map(([k, label]) => (
+                  <option key={k} value={k}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <select
+                className={`form-input ${styles.select}`}
+                aria-label="구매 플랫폼"
+                value={platform}
+                onChange={(e) => set({ platform: e.target.value })}
+              >
+                <option value="">구매 플랫폼: 전체</option>
+                {Object.entries(sources.platforms).map(([k, label]) => (
+                  <option key={k} value={k}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
           <select
             className={`form-input ${styles.select}`}
             value={sort}
