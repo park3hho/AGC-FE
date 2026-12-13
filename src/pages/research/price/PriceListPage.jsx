@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { getPriceResearches } from '@/api/priceResearch'
-import { getProducts } from '@/api/product'
+import { getProducts, getProductSources } from '@/api/product'
 import Thumb from '@/components/Thumb'
 import ListItem from '@/components/common/ListItem'
 import PageHeader from '@/components/common/PageHeader'
 import Pager from '@/components/common/Pager'
 import Section from '@/components/common/Section'
 import { useFitRows } from '@/hooks/useFitRows'
-import { formatCny } from '@/utils/pricing'
+import { formatSourcePrice } from '@/utils/currency'
 import styles from './PriceList.module.css'
 import { RESEARCH_RULES, RESEARCH_RULES_UPDATED } from '@/constants/researchRules'
 
@@ -19,6 +19,7 @@ export default function PriceListPage() {
   const navigate = useNavigate()
   const [items, setItems] = useState(null)
   const [productMap, setProductMap] = useState({})
+  const [sources, setSources] = useState({ countries: {}, platforms: {} })
   const [error, setError] = useState('')
   const [page, setPage] = useState(1)
   const listRef = useRef(null)
@@ -31,6 +32,9 @@ export default function PriceListPage() {
         setItems(researches)
       })
       .catch((err) => setError(err.message))
+    getProductSources()
+      .then(setSources)
+      .catch(() => {})
   }, [])
 
   const list = items || []
@@ -42,12 +46,24 @@ export default function PriceListPage() {
     const p = productMap[r.productCode]
     return p?.titleKo || p?.titleCn || r.productCode
   }
+  // 구매 국가에 맞는 통화 (중국 ¥ · 미국 $ · 일본 엔) — 2026-12-13 국가 중립화
+  const countryOf = (r) => productMap[r.productCode]?.sourceCountry || 'CN'
+  const minPrice = (r) => {
+    const v = formatSourcePrice(countryOf(r), { cny: r.minPriceCny, usd: r.minPriceUsd })
+    return v === '-' ? v : `${v}~`
+  }
+  const sourceOf = (r) => {
+    const p = productMap[r.productCode]
+    const c = sources.countries[p?.sourceCountry || 'CN'] || p?.sourceCountry
+    const pl = sources.platforms[p?.sourcePlatform || 'taobao'] || p?.sourcePlatform
+    return [c, pl].filter(Boolean).join(' · ')
+  }
 
   return (
     <main className="page-flat">
       <PageHeader
         title="가격조사"
-        sub="제품별 타오바오 옵션 가격 기록"
+        sub="제품별 구매처 옵션 가격 기록"
         info={{
           title: '리서치 규칙',
           updated: RESEARCH_RULES_UPDATED,
@@ -90,8 +106,9 @@ export default function PriceListPage() {
                 <tr>
                   <th>제품</th>
                   <th>조사 코드</th>
+                  <th>구매처</th>
                   <th className={styles.r}>옵션</th>
-                  <th className={styles.r}>타오바오 최저가</th>
+                  <th className={styles.r}>최저가</th>
                   <th>조사일</th>
                 </tr>
               </thead>
@@ -110,8 +127,9 @@ export default function PriceListPage() {
                     <td>
                       <span className={styles.code}>{r.code}</span>
                     </td>
+                    <td className={styles.source}>{sourceOf(r)}</td>
                     <td className={styles.r}>{r.optionCount}종류</td>
-                    <td className={styles.r}>{formatCny(r.minPriceCny)}~</td>
+                    <td className={styles.r}>{minPrice(r)}</td>
                     <td className={styles.date}>{r.researchedAt}</td>
                   </tr>
                 ))}
@@ -126,7 +144,7 @@ export default function PriceListPage() {
                   left={<Thumb src={productMap[r.productCode]?.photoUrl} />}
                   onClick={() => open(r)}
                   title={titleOf(r)}
-                  sub={`${r.code} · 옵션 ${r.optionCount} · ${formatCny(r.minPriceCny)}~`}
+                  sub={`${r.code} · ${sourceOf(r)} · 옵션 ${r.optionCount} · ${minPrice(r)}`}
                   right={<span className={styles.date}>{r.researchedAt}</span>}
                 />
               ))}

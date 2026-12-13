@@ -4,6 +4,8 @@ import { request } from '@/api/client'
 // 환율은 소수 오차를 막으려고 문자열 그대로 둔다 ("200.0000")
 export const toFx = (f) => ({
   cnyKrw: f.cny_krw,
+  usdKrw: f.usd_krw ?? null, // 1달러당 원 (미국 상품, 2026-12-13)
+  jpy100Krw: f.jpy100_krw ?? null, // 100엔당 원 (일본 상품)
   date: f.date ?? null, // 'YYYY-MM-DD' · 기본값이면 null
   source: f.source, // 'manual' | 'default' (FX_SOURCE_LABEL)
   updatedAt: f.updated_at ?? null,

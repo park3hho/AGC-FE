@@ -15,19 +15,22 @@ import styles from './ProductBrowser.module.css'
 
 const SORTS = [
   { key: 'recent', label: '추가일: 최근 순' },
-  { key: 'price', label: '타오바오 최저가: 낮은 순' },
+  { key: 'price', label: '최저가: 낮은 순' },
 ]
 
 const matchStatus = (p, status) => {
   if (status === 'all') return true
   // 할 일 = 판매가를 아직 안 정했거나, 채택한 묶음 판매가가 빈 제품
   if (status === 'todo')
-    return ['pending', 'partial', 'noship'].includes(p.pricingStatus) || p.bundleUnpriced > 0
+    // 미국 상품(unsupported)도 넣는다 — 쿠팡·네이버는 미지원이지만 달러 원가·자사몰 판매가 확인이 필요 (2026-12-13)
+    return ['pending', 'partial', 'noship', 'unsupported'].includes(p.pricingStatus) || p.bundleUnpriced > 0
   return p.pricingStatus === status
 }
 
-const minPrice = (p) =>
-  p.latestSurvey?.minPriceCny == null ? Infinity : Number(p.latestSurvey.minPriceCny)
+const minPrice = (p) => {
+  const v = p.sourceCountry === 'US' ? p.latestSurvey?.minPriceUsd : p.latestSurvey?.minPriceCny
+  return v == null || Number(v) === 0 ? Infinity : Number(v)
+}
 
 // 제품 목록 — 섹션 '검색·필터' + '제품 목록' (데스크탑 표 / 모바일 행 목록, DESIGN.md §4.4)
 // 목록은 남은 높이를 채우고, 그 높이에 들어가는 행 수만큼 한 페이지로 보여준다 (스크롤 대신 페이지 넘김)
@@ -104,7 +107,7 @@ export default function ProductBrowser({
             <input
               value={q}
               onChange={(e) => set({ q: e.target.value })}
-              placeholder="이름·코드 검색 (중국어 가능)"
+              placeholder="이름·코드 검색 (현지어 가능)"
             />
           </label>
           <select
@@ -196,7 +199,7 @@ export default function ProductBrowser({
                   <th>제품</th>
                   <th>코드</th>
                   <th className={styles.r}>옵션</th>
-                  <th className={styles.r}>타오바오 최저가</th>
+                  <th className={styles.r}>최저가</th>
                   <th>가격 책정</th>
                   <th>추가일</th>
                 </tr>

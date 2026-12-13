@@ -112,7 +112,7 @@ export const getProductCategories = () => {
 let sourcesPromise = null
 export const getProductSources = () => {
   sourcesPromise ||= request('/products/sources', { errorMsg: '구매처 목록을 불러오지 못했어요' })
-    .then((d) => ({ countries: d.countries, platforms: d.platforms }))
+    .then((d) => ({ countries: d.countries, platforms: d.platforms, inUse: d.in_use || ['CN'] })) // inUse — 제품이 쓰는 구매 국가
     .catch((e) => {
       sourcesPromise = null
       throw e

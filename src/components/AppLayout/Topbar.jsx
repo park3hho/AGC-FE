@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { getExchangeRate } from '@/api/exchangeRate'
+import { getProductSources } from '@/api/product'
+import { COUNTRY_CURRENCY, CURRENCY } from '@/utils/currency'
 import Icon from '@/components/Icon'
 import { screenByPath } from '@/constants/screenConst'
 import { useSectionLabels } from '@/hooks/useSectionLabels'
@@ -16,6 +18,13 @@ export default function Topbar({
   const { pathname } = useLocation()
   const [q, setQ] = useState('')
   const [fx, setFx] = useState(null)
+  const [curs, setCurs] = useState(['CNY']) // 제품이 쓰는 통화만 환율 표시 (2026-12-13)
+
+  useEffect(() => {
+    getProductSources()
+      .then((s) => setCurs([...new Set(s.inUse.map((c) => COUNTRY_CURRENCY[c]).filter(Boolean))]))
+      .catch(() => {})
+  }, [])
   const [showSections, toggleSections] = useSectionLabels()
 
   // 환율 화면에서 저장하고 나오면 바로 반영되게 화면을 옮길 때마다 다시 읽는다
@@ -51,7 +60,7 @@ export default function Topbar({
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="제품명·코드 검색 (중국어 가능)"
+          placeholder="제품명·코드 검색 (현지어 가능)"
           aria-label="제품 검색"
         />
       </form>
@@ -59,7 +68,14 @@ export default function Topbar({
       {fx && (
         <Link to="/exchange-rate" className={styles.fx} title="환율 설정으로">
           {fx.source === 'default' && <span className={styles.fxDot} />}
-          1위안 = <b>{formatFx(fx.cnyKrw)}원</b>
+          {curs
+            .filter((c) => fx[CURRENCY[c].fxKey] != null)
+            .map((c, i) => (
+              <span key={c}>
+                {i > 0 && ' · '}
+                {CURRENCY[c].unit} = <b>{formatFx(fx[CURRENCY[c].fxKey])}원</b>
+              </span>
+            ))}
           <span className={styles.fxMeta}>
             {fx.source === 'default' ? ' · 기본값' : ` · ${fx.date}`}
           </span>

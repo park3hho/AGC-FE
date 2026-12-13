@@ -86,7 +86,7 @@ export const PRICING_STATUS = {
   partial: { label: '일부', tone: 'warning' },
   pending: { label: '대기', tone: 'warning' },
   nosurvey: { label: '조사 없음', tone: 'neutral' },
-  unsupported: { label: '미지원', tone: 'neutral' }, // 미국 상품 — 쿠팡·네이버 가격 책정 안 함 (2026-12-13)
+  unsupported: { label: '미국 · 자사몰만', tone: 'neutral' }, // 미국 상품 — 쿠팡·네이버 가격 책정 안 함, 달러 원가·자사몰 판매가 확인 (2026-12-13)
 }
 
 // 목록 필터 — 첫 항목은 '전체' (DESIGN.md §4.4)

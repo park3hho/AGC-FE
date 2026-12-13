@@ -1,0 +1,60 @@
+/* 가격 책정 › 미국 상품 확인 (2026-12-13) */
+.msg {
+  padding: var(--space-4) var(--space-5);
+  color: var(--color-text-sub);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-sm);
+}
+
+.table th {
+  padding: 10px var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg-app);
+  color: var(--color-text-weak);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 10px var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.r {
+  text-align: right !important;
+}
+
+.strong {
+  font-weight: 700;
+}
+
+.kv {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  margin: 0;
+  font-size: var(--font-sm);
+}
+
+.kv dt,
+.kv dd {
+  margin: 0;
+  padding: 10px var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.kv dt {
+  color: var(--color-text-sub);
+}
+
+.kv dd {
+  display: flex;
+  gap: var(--space-3);
+}
