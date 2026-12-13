@@ -21,6 +21,8 @@ import BottomSheet, { SheetItem } from '@/components/common/BottomSheet'
 import FilterBar from '@/components/common/FilterBar'
 import { CopyButton } from '@/components/common/MobileBits'
 import PageHeader from '@/components/common/PageHeader'
+import Pager from '@/components/common/Pager'
+import { useFitRows } from '@/hooks/useFitRows'
 import { useDevMode } from '@/hooks/useDevMode'
 import { useMobile } from '@/hooks/useMobile'
 import {
@@ -62,6 +64,75 @@ import styles from './Orders.module.css'
 const kst = (iso) =>
   iso ? new Date(iso).toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 16) : '-'
 const kstTime = (iso) => (iso ? kst(iso).slice(5) : '-')
+
+const md = (iso) => (iso ? `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}` : '')
+
+// 목록 줄 상태 — 한 줄 짧게 (2026-12-13 개편: 긴 정산 문구 · '일치' 반복 제거, 통관부호는 문제 있을 때만)
+//   → { tone, text, sub, subBad }
+function rowStatus(it) {
+  const warn = it.pcccStatus !== 'ok' ? PCCC_STATUS[it.pcccStatus]?.label : null
+  if (it.claimType && it.stage === 'cancelled')
+    return { tone: 'danger', text: claimLabel(it), sub: it.claimReason || '사유 없음' }
+  if (it.claimType)
+    return {
+      tone: 'danger',
+      text: claimLabel(it),
+      sub: warn || MARKET_STATUS[it.marketStatus] || it.marketStatus,
+      subBad: !!warn,
+    }
+  let r
+  if (it.stage === 'processing' && it.progress) {
+    r = {
+      tone: 'primary',
+      text: `${it.progress.step + 1}/${it.progress.total} ${it.progress.label}`,
+    }
+  } else if (it.stage === 'done') {
+    const st = it.settle?.stage
+    const f = it.settle?.fast90
+    if (st === 'delivered') {
+      const ad = autoDecideText(it.autoDecide)
+      r = { tone: 'primary', text: '배송완료', sub: ad ? ad.text : '구매확정 대기' }
+    } else if (st === 'decided') {
+      r = {
+        tone: 'success',
+        text: '구매확정',
+        sub:
+          f && f.state !== 'settled'
+            ? `90% 입금 예상 ${md(f.expectedOn)}`
+            : it.settle.dueOn
+              ? `정산 ${md(it.settle.dueOn)} 예정`
+              : '',
+      }
+    } else if (st === 'paid70') {
+      r = {
+        tone: 'success',
+        text: '정산 70%',
+        sub: it.settle.finalOn ? `30% ${md(it.settle.finalOn)} 예정` : '',
+      }
+    } else if (st === 'paid90') {
+      r = {
+        tone: 'success',
+        text: '정산 90%',
+        sub: f?.balanceDueOn ? `잔액 ${md(f.balanceDueOn)} 예정` : '잔액 대기',
+      }
+    } else if (st === 'paid') {
+      r = {
+        tone: 'neutral',
+        text: '정산완료',
+        sub: it.settle.paidOn ? `${md(it.settle.paidOn)} 받음` : '',
+      }
+    } else {
+      r = { tone: 'success', text: nextAction(it)?.label || '완료' }
+    }
+  } else {
+    r = {
+      tone: it.confirmed ? 'success' : 'warning',
+      text: MARKET_STATUS[it.marketStatus] || it.marketStatus,
+      sub: it.confirmed ? '발주확인됨' : '발주확인 전',
+    }
+  }
+  return warn ? { ...r, sub: warn, subBad: true } : r
+}
 
 function MarketMark({
   market, // 'naver' | 'coupang'
@@ -939,7 +1010,13 @@ export default function OrderReceivePage() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('') // 'collect' | 'recheck' | ''
   const [popId, setPopId] = useState(null) // 내용 칸이 열린 추적 기록 줄 (한 번에 하나)
-  const [view, setView] = useState('trace') // 추적 기록 섹션 보기: trace 기록 · detail 주문 상세 · raw 마켓 원본
+  const [view, setView] = useState('summary') // 주문 상세 탭: summary 요약 · money 금액 · trace 기록 · detail 주문 정보 · raw 마켓 원본 (2026-12-13 한 섹션 탭으로)
+  const [lp, setLp] = useState(1) // 목록 페이지 (스크롤 대신 페이지 넘김, DESIGN §4.4)
+  const [ep, setEp] = useState(1) // 기록 페이지
+  const listRef = useRef(null)
+  const sideRef = useRef(null)
+  const listSize = useFitRows(listRef, { fallback: 52 })
+  const eventSize = useFitRows(sideRef, { fallback: 48 })
   const [alerts, setAlerts] = useState({ orders: [], claims: [] }) // 화면을 연 뒤 새로 생긴 주문·클레임 (알림)
   const [notifyPerm, setNotifyPerm] = useState(
     typeof Notification === 'undefined' ? 'unsupported' : Notification.permission,
@@ -953,6 +1030,8 @@ export default function OrderReceivePage() {
   const progF = params.get('ps') ?? 'all' // 처리 탭 — 진행 단계 걸러보기 (진행 막대 칸 번호, 2026-11-14)
   // ?id= (데스크톱 목록에서 고름) 가 먼저, 없으면 주소의 /orders/:orderId
   const selected = Number(params.get('id')) || Number(orderId) || null
+  useEffect(() => setLp(1), [stage, filter, search, settleF, progF])
+  useEffect(() => setEp(1), [selected, view])
 
   const load = useCallback(
     () =>
@@ -1167,6 +1246,19 @@ export default function OrderReceivePage() {
 
   const counts = data?.pcccCounts || {}
   const allCount = Object.values(counts).reduce((a, b) => a + b, 0)
+  const filtered = (data?.items || [])
+    .filter((it) => stage !== 'done' || settleF === 'all' || it.settle?.stage === settleF)
+    .filter(
+      (it) =>
+        stage !== 'processing' ||
+        progF === 'all' ||
+        (progF === 'none' ? !it.progress : String(it.progress?.step ?? '') === progF),
+    )
+  const listPages = Math.max(1, Math.ceil(filtered.length / listSize))
+  const curLp = Math.min(lp, listPages)
+  const visible = mobile ? filtered : filtered.slice((curLp - 1) * listSize, curLp * listSize)
+  const evPages = Math.max(1, Math.ceil((detail?.events.length || 0) / eventSize))
+  const curEp = Math.min(ep, evPages)
   const o = detail?.order
   const rf = detail?.receiverFull // 수취인 원본 (상세 전용)
 
@@ -1257,144 +1349,167 @@ export default function OrderReceivePage() {
       )}
 
       <div className={`fit-row ${styles.split}`}>
-        <Section name="접수 목록" id="list" sub={data && `${data.total}건`} flush fill>
-          <div className={styles.toolbar}>
-            <span className={styles.tTabs} role="tablist" aria-label="주문 단계">
-              {ORDER_STAGES.filter((s) => !mobile || s.key !== 'cancelled').map((s) => (
-                <button
-                  key={s.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={stage === s.key}
-                  className={`${styles.tTab} ${stage === s.key ? styles.tOn : ''}`}
-                  onClick={() =>
-                    set({
-                      stage: s.key === 'received' ? null : s.key,
-                      id: null,
-                      ps: null,
-                      ss: null,
-                    })
-                  }
-                >
-                  {s.label}
-                </button>
-              ))}
-            </span>
-            {(() => {
-              const searchEl = (
-                <input
-                  className={styles.search}
-                  value={search}
-                  onChange={(e) => set({ q: e.target.value || null, id: null })}
-                  placeholder={mobile ? '코드 · 마켓 주문번호' : 'OR-… · 마켓 주문번호'}
-                  aria-label="자사 코드·마켓 주문번호 검색"
-                />
-              )
-              const selectEl = (
-                <select
-                  className={styles.select}
-                  value={filter}
-                  onChange={(e) => set({ pccc: e.target.value, id: null })}
-                  aria-label="통관부호 검증 결과로 거르기"
-                >
-                  {PCCC_FILTERS.map((k) => (
-                    <option key={k} value={k}>
-                      {k === 'all'
-                        ? `통관부호 전체 ${allCount}`
-                        : `${PCCC_STATUS[k].label} ${counts[k] || 0}`}
-                    </option>
-                  ))}
-                </select>
-              )
-              // 모바일 — 검색 + '필터' 버튼(시트 안에 통관부호 드롭다운)
-              return mobile ? (
-                <FilterBar
-                  className={styles.mFilter}
-                  search={searchEl}
-                  active={filter === 'all' ? 0 : 1}
-                  onReset={() => set({ pccc: null })}
-                  count={data ? `${data.total}건 보기` : '보기'}
-                >
-                  {selectEl}
-                </FilterBar>
-              ) : (
-                <>
-                  {searchEl}
-                  {selectEl}
-                </>
-              )
-            })()}
-          </div>
-          {error && <p className={`form-error ${styles.pad}`}>{error}</p>}
-          {/* 완료 탭 — 정산 단계 (배송완료 · 구매확정 · 정산 70% · 정산 90% · 정산완료, 서로 겹치지 않음) + 단계별 받을 돈 (2026-11-11) */}
-          {stage === 'done' && data && (
-            <div className={styles.settleChips} role="group" aria-label="정산 단계로 걸러보기">
-              {[{ key: 'all', label: '전체' }, ...SETTLE_STAGES].map((s) => {
-                const list =
-                  s.key === 'all' ? data.items : data.items.filter((o) => o.settle?.stage === s.key)
-                if (s.key === 'paid90' && !list.length && settleF !== 'paid90') return null // 빠른정산 끄면 칸 없음
-                const sum = list.reduce((a, o) => a + settleRemain(o), 0)
-                return (
+        <Section
+          name="접수 목록"
+          id="list"
+          sub={data && `${data.total}건`}
+          flush
+          fill="stretch"
+          bodyRef={listRef}
+          footer={
+            !mobile && (
+              <Pager
+                page={curLp}
+                pageCount={listPages}
+                total={filtered.length}
+                unit="건"
+                onChange={setLp}
+              />
+            )
+          }
+        >
+          <div data-fit-head>
+            <div className={styles.toolbar}>
+              <span className={styles.tTabs} role="tablist" aria-label="주문 단계">
+                {ORDER_STAGES.filter((s) => !mobile || s.key !== 'cancelled').map((s) => (
                   <button
                     key={s.key}
                     type="button"
-                    className={`${styles.settleChip} ${settleF === s.key ? styles.settleOn : ''}`}
-                    onClick={() => set({ ss: s.key === 'all' ? null : s.key, id: null })}
-                    title={s.sub}
+                    role="tab"
+                    aria-selected={stage === s.key}
+                    className={`${styles.tTab} ${stage === s.key ? styles.tOn : ''}`}
+                    onClick={() =>
+                      set({
+                        stage: s.key === 'received' ? null : s.key,
+                        id: null,
+                        ps: null,
+                        ss: null,
+                      })
+                    }
                   >
-                    {s.label} <b>{list.length}</b>
-                    {/* 전체 = 단계별 받을 돈 합 (2026-12-10 사용자) */}
-                    {s.key !== 'paid' && sum > 0 && (
-                      <small>{formatWon(sum)}</small>
-                    )}
+                    {s.label}
                   </button>
+                ))}
+              </span>
+              {(() => {
+                const searchEl = (
+                  <input
+                    className={styles.search}
+                    value={search}
+                    onChange={(e) => set({ q: e.target.value || null, id: null })}
+                    placeholder={mobile ? '코드 · 마켓 주문번호' : 'OR-… · 마켓 주문번호'}
+                    aria-label="자사 코드·마켓 주문번호 검색"
+                  />
                 )
-              })}
+                const selectEl = (
+                  <select
+                    className={styles.select}
+                    value={filter}
+                    onChange={(e) => set({ pccc: e.target.value, id: null })}
+                    aria-label="통관부호 검증 결과로 거르기"
+                  >
+                    {PCCC_FILTERS.map((k) => (
+                      <option key={k} value={k}>
+                        {k === 'all'
+                          ? `통관부호 전체 ${allCount}`
+                          : `${PCCC_STATUS[k].label} ${counts[k] || 0}`}
+                      </option>
+                    ))}
+                  </select>
+                )
+                // 모바일 — 검색 + '필터' 버튼(시트 안에 통관부호 드롭다운)
+                return mobile ? (
+                  <FilterBar
+                    className={styles.mFilter}
+                    search={searchEl}
+                    active={filter === 'all' ? 0 : 1}
+                    onReset={() => set({ pccc: null })}
+                    count={data ? `${data.total}건 보기` : '보기'}
+                  >
+                    {selectEl}
+                  </FilterBar>
+                ) : (
+                  <>
+                    {searchEl}
+                    {selectEl}
+                  </>
+                )
+              })()}
             </div>
-          )}
+            {error && <p className={`form-error ${styles.pad}`}>{error}</p>}
+            {/* 완료 탭 — 정산 단계 (배송완료 · 구매확정 · 정산 70% · 정산 90% · 정산완료, 서로 겹치지 않음) + 단계별 받을 돈 (2026-11-11) */}
+            {stage === 'done' && data && (
+              <div className={styles.settleChips} role="group" aria-label="정산 단계로 걸러보기">
+                {[{ key: 'all', label: '전체' }, ...SETTLE_STAGES].map((s) => {
+                  const list =
+                    s.key === 'all'
+                      ? data.items
+                      : data.items.filter((o) => o.settle?.stage === s.key)
+                  if (s.key === 'paid90' && !list.length && settleF !== 'paid90') return null // 빠른정산 끄면 칸 없음
+                  const sum = list.reduce((a, o) => a + settleRemain(o), 0)
+                  return (
+                    <button
+                      key={s.key}
+                      type="button"
+                      className={`${styles.settleChip} ${settleF === s.key ? styles.settleOn : ''}`}
+                      onClick={() => set({ ss: s.key === 'all' ? null : s.key, id: null })}
+                      title={s.sub}
+                    >
+                      {s.label} <b>{list.length}</b>
+                      {/* 전체 = 단계별 받을 돈 합 (2026-12-10 사용자) */}
+                      {s.key !== 'paid' && sum > 0 && <small>{formatWon(sum)}</small>}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
 
-          {/* 처리 탭 — 진행 막대 지금 칸(타오바오 구매 · 판매처 발송 · 집운 입고 · 국제 발송)별 건수 + 판매가 합계. 완료 탭 칩과 같은 모양 (2026-11-14) */}
-          {stage === 'processing' &&
-            data &&
-            (() => {
-              const total = (o) => o.amount?.total ?? o.totalPrice ?? 0
-              const labels = data.items.find((o) => o.progress)?.progress?.labels || [
-                '타오바오 구매',
-                '판매처 발송',
-                '집운 입고',
-                '국제 발송',
-              ]
-              const chips = [
-                { key: 'all', label: '전체', list: data.items },
-                ...labels.map((label, i) => ({
-                  key: String(i),
-                  label,
-                  list: data.items.filter((o) => (o.progress?.step ?? -1) === i),
-                })),
-              ]
-              const none = data.items.filter((o) => !o.progress)
-              if (none.length) chips.push({ key: 'none', label: '기록 없음', list: none })
-              return (
-                <div className={styles.settleChips} role="group" aria-label="진행 단계로 걸러보기">
-                  {chips.map((c) => {
-                    const sum = c.list.reduce((a, o) => a + total(o), 0)
-                    return (
-                      <button
-                        key={c.key}
-                        type="button"
-                        className={`${styles.settleChip} ${progF === c.key ? styles.settleOn : ''}`}
-                        onClick={() => set({ ps: c.key === 'all' ? null : c.key, id: null })}
-                        title="판매가(고객 결제 전 총액) 합계"
-                      >
-                        {c.label} <b>{c.list.length}</b>
-                        {sum > 0 && <small>{formatWon(sum)}</small>}
-                      </button>
-                    )
-                  })}
-                </div>
-              )
-            })()}
-
+            {/* 처리 탭 — 진행 막대 지금 칸(타오바오 구매 · 판매처 발송 · 집운 입고 · 국제 발송)별 건수 + 판매가 합계. 완료 탭 칩과 같은 모양 (2026-11-14) */}
+            {stage === 'processing' &&
+              data &&
+              (() => {
+                const total = (o) => o.amount?.total ?? o.totalPrice ?? 0
+                const labels = data.items.find((o) => o.progress)?.progress?.labels || [
+                  '타오바오 구매',
+                  '판매처 발송',
+                  '집운 입고',
+                  '국제 발송',
+                ]
+                const chips = [
+                  { key: 'all', label: '전체', list: data.items },
+                  ...labels.map((label, i) => ({
+                    key: String(i),
+                    label,
+                    list: data.items.filter((o) => (o.progress?.step ?? -1) === i),
+                  })),
+                ]
+                const none = data.items.filter((o) => !o.progress)
+                if (none.length) chips.push({ key: 'none', label: '기록 없음', list: none })
+                return (
+                  <div
+                    className={styles.settleChips}
+                    role="group"
+                    aria-label="진행 단계로 걸러보기"
+                  >
+                    {chips.map((c) => {
+                      const sum = c.list.reduce((a, o) => a + total(o), 0)
+                      return (
+                        <button
+                          key={c.key}
+                          type="button"
+                          className={`${styles.settleChip} ${progF === c.key ? styles.settleOn : ''}`}
+                          onClick={() => set({ ps: c.key === 'all' ? null : c.key, id: null })}
+                          title="판매가(고객 결제 전 총액) 합계"
+                        >
+                          {c.label} <b>{c.list.length}</b>
+                          {sum > 0 && <small>{formatWon(sum)}</small>}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )
+              })()}
+          </div>
           {data && data.items.length === 0 && (
             <p className={styles.empty}>
               {search
@@ -1404,16 +1519,60 @@ export default function OrderReceivePage() {
                   : '이 상태의 주문이 없어요'}
             </p>
           )}
-          <div className={styles.rows} role="list">
-            {(data?.items || [])
-              .filter((it) => stage !== 'done' || settleF === 'all' || it.settle?.stage === settleF)
-              .filter(
-                (it) =>
-                  stage !== 'processing' ||
-                  progF === 'all' ||
-                  (progF === 'none' ? !it.progress : String(it.progress?.step ?? '') === progF),
-              )
-              .map((it) => (
+          <div className={styles.rows} role="list" data-fit-list>
+            {visible.map((it) =>
+              !mobile ? (
+                <button
+                  key={it.id}
+                  type="button"
+                  role="listitem"
+                  className={`${styles.row} ${styles.rowD} ${it.id === selected ? styles.rowOn : ''}`}
+                  onClick={() => openOrder(it.id)}
+                >
+                  <span className={styles.mk}>
+                    <i className={styles['mk_' + it.market]} />
+                    {MARKETS[it.market]?.label || it.market}
+                  </span>
+                  <span className={styles.codeCol}>
+                    <b className={styles.code}>{it.code || '코드 없음'}</b>
+                    <small>{kstTime(it.paidAt || it.orderedAt)}</small>
+                  </span>
+                  <span className={styles.prod}>
+                    <b title={it.productName}>{it.productName}</b>
+                    <small>
+                      {it.optionName && `${it.optionName} · `}×{it.quantity} · {it.receiver.name}
+                    </small>
+                  </span>
+                  <span className={styles.price}>
+                    {it.amount
+                      ? formatWon(it.amount.total)
+                      : it.totalPrice == null
+                        ? '-'
+                        : formatWon(it.totalPrice)}
+                    <small
+                      className={it.amount?.discountSeller ? styles.sellerCut : styles.weak}
+                      title={
+                        it.amount?.discount > 0
+                          ? `할인 ${minus(it.amount.discount)} · ${burdenText(it.amount, it.market)}`
+                          : undefined
+                      }
+                    >
+                      {it.amount?.discount > 0 ? `할인 ${minus(it.amount.discount)}` : '\u00a0'}
+                    </small>
+                  </span>
+                  {(() => {
+                    const r = rowStatus(it)
+                    return (
+                      <span className={styles.rowState}>
+                        <StatusDot tone={r.tone}>{r.text}</StatusDot>
+                        <small className={r.subBad ? styles.bad : styles.weak}>
+                          {r.sub || '\u00a0'}
+                        </small>
+                      </span>
+                    )
+                  })()}
+                </button>
+              ) : (
                 <button
                   key={it.id}
                   type="button"
@@ -1558,39 +1717,29 @@ export default function OrderReceivePage() {
                     </small>
                   </span>
                 </button>
-              ))}
+              ),
+            )}
           </div>
         </Section>
 
-        {/* 모바일 목록 화면에서는 오른쪽(금액 · 추적 기록)을 숨긴다 — 주문을 누르면 /orders/:id 상세 화면 */}
+        {/* 오른쪽 — 주문 상세 한 섹션 + 탭 (요약 · 금액 · 기록 · 주문 정보 · 마켓 원본). 스크롤 대신 탭 · 페이지 넘김 (2026-12-13 개편)
+            모바일 목록 화면에서는 숨긴다 — 주문을 누르면 /orders/:id 상세 화면 */}
         <div className={`fit-col ${styles.side} ${mobile ? 'mobile-hidden' : ''}`}>
-          {detail && o && <OrderProduct key={`p${o.id}`} order={o} sourcing={detail.sourcing} />}
-          {detail && o && (
-            <OrderMoney
-              key={o.id}
-              order={o}
-              purchases={purchases}
-              jiyuns={jiyuns}
-              docs={docs}
-              fx={fx}
-              onUpload={uploadDoc}
-              onShowRaw={() => setView('raw')}
-              onPurchase={openPurchase}
-              onJiyun={openJiyun}
-            />
-          )}
           <Section
-            name="추적 기록"
+            name="주문 상세"
             id="trace"
-            sub={detail && (view !== 'trace' ? o.code : `${o.code} · ${detail.events.length}건`)}
-            fill
+            sub={o ? o.code : null}
+            fill="stretch"
+            bodyRef={sideRef}
             action={
               detail && (
-                <div className={styles.tTabs} role="tablist" aria-label="추적 기록 보기">
+                <div className={styles.tTabs} role="tablist" aria-label="주문 상세 보기">
                   {[
-                    ['trace', '기록'],
-                    ['detail', '주문 상세'],
-                    ...(detail.raw ? [['raw', '마켓 원본']] : []),
+                    ['summary', '요약'],
+                    ['money', '금액'],
+                    ['trace', `기록 ${detail.events.length}`],
+                    ['detail', '주문 정보'],
+                    ...(detail.raw ? [['raw', '원본']] : []),
                   ].map(([k, label]) => (
                     <button
                       key={k}
@@ -1606,11 +1755,48 @@ export default function OrderReceivePage() {
                 </div>
               )
             }
+            footer={
+              detail &&
+              view === 'trace' && (
+                <Pager
+                  page={curEp}
+                  pageCount={evPages}
+                  total={detail.events.length}
+                  unit="건"
+                  onChange={setEp}
+                />
+              )
+            }
           >
             {!detail && (
-              <p className={styles.weak}>
-                왼쪽에서 주문을 고르면 수집·검증·처리 기록이 시간 순으로 보여요.
-              </p>
+              <p className={styles.weak}>왼쪽에서 주문 선택 시 요약 · 금액 · 기록 표시</p>
+            )}
+            {detail && o && view === 'summary' && (
+              <div className={styles.summary}>
+                <OrderProduct key={`p${o.id}`} order={o} sourcing={detail.sourcing} bare />
+                <TraceProgress
+                  events={detail.events}
+                  hasPurchase={!!purchases?.length}
+                  onPurchase={o && o.stage !== 'cancelled' ? openPurchase : undefined}
+                  hasJiyun={!!jiyuns?.length}
+                  onJiyun={o && o.stage !== 'cancelled' ? openJiyun : undefined}
+                />
+              </div>
+            )}
+            {detail && o && view === 'money' && (
+              <OrderMoney
+                key={o.id}
+                order={o}
+                purchases={purchases}
+                jiyuns={jiyuns}
+                docs={docs}
+                fx={fx}
+                onUpload={uploadDoc}
+                onShowRaw={() => setView('raw')}
+                onPurchase={openPurchase}
+                onJiyun={openJiyun}
+                bare
+              />
             )}
             {detail && view === 'raw' && (
               <>
@@ -1735,17 +1921,8 @@ export default function OrderReceivePage() {
               </div>
             )}
             {detail && view === 'trace' && (
-              <TraceProgress
-                events={detail.events}
-                hasPurchase={!!purchases?.length}
-                onPurchase={o && o.stage !== 'cancelled' ? openPurchase : undefined}
-                hasJiyun={!!jiyuns?.length}
-                onJiyun={o && o.stage !== 'cancelled' ? openJiyun : undefined}
-              />
-            )}
-            {detail && view === 'trace' && (
-              <ol className={styles.events}>
-                {detail.events.map((e) => (
+              <ol className={styles.events} data-fit-list>
+                {detail.events.slice((curEp - 1) * eventSize, curEp * eventSize).map((e) => (
                   <EventRow
                     key={e.id}
                     event={e}

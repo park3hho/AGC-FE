@@ -8,6 +8,7 @@ import styles from './Orders.module.css'
 export default function OrderProduct({
   order, // 주문 (getOrder 의 order)
   sourcing, // getOrder 의 sourcing — 제품 · 조사 옵션 · 링크 (못 찾으면 null)
+  bare, // boolean?: 섹션 없이 내용만 (주문 상세 › 요약 탭 안, 2026-12-13)
 }) {
   const s = sourcing
   const market = MARKETS[order.market]?.label || order.market
@@ -23,7 +24,7 @@ export default function OrderProduct({
       ].filter(Boolean)
     : []
   return (
-    <Section name="상품 상세" id="product" sub={s ? s.productCode : '제품을 못 찾았어요'}>
+    <Wrap bare={bare} sub={s ? s.productCode : '제품 못 찾음'}>
       <div className={styles.prodRow}>
         {s?.photoUrl ? (
           <a href={`/research/products/${s.productId}`} target="_blank" rel="noreferrer">
@@ -41,7 +42,8 @@ export default function OrderProduct({
           {s?.actual && (
             <span className={styles.prodSub}>
               실제 구매 ¥{s.actual.paidCny}
-              {s.actual.perUnitCny != null && ` (개당 ¥${s.actual.perUnitCny}) · 기록 매입가 ¥${s.priceCny}`}
+              {s.actual.perUnitCny != null &&
+                ` (개당 ¥${s.actual.perUnitCny}) · 기록 매입가 ¥${s.priceCny}`}
             </span>
           )}
           <span className={styles.prodLinks}>
@@ -53,6 +55,15 @@ export default function OrderProduct({
           </span>
         </div>
       </div>
+    </Wrap>
+  )
+}
+
+function Wrap({ bare, sub, children }) {
+  if (bare) return children
+  return (
+    <Section name="상품 상세" id="product" sub={sub}>
+      {children}
     </Section>
   )
 }

@@ -15,8 +15,14 @@ const minus = (n) => (n == null ? '-' : `−${won(n)}`)
 
 // 마켓 정산 화면 — 수수료 증빙을 아직 파일로 못 받았을 때 바로 가 보는 곳
 const SETTLE_LINKS = {
-  coupang: { label: '쿠팡 Wing 정산 현황', url: 'https://wing.coupang.com/tenants/msf/wing/view/payment-report-view' },
-  naver: { label: '스마트스토어 정산 내역', url: 'https://sell.smartstore.naver.com/#/naverpay/settlemgt/settlement' },
+  coupang: {
+    label: '쿠팡 Wing 정산 현황',
+    url: 'https://wing.coupang.com/tenants/msf/wing/view/payment-report-view',
+  },
+  naver: {
+    label: '스마트스토어 정산 내역',
+    url: 'https://sell.smartstore.naver.com/#/naverpay/settlemgt/settlement',
+  },
 }
 
 const CHARGED = { approved: '승인 금액', settled: '청구 확정' }
@@ -24,9 +30,19 @@ const CHARGED = { approved: '승인 금액', settled: '청구 확정' }
 // 비용 1건의 원화 — 실제 청구 원화 > 원화 결제창 금액 > 위안 × 환율(추정)
 export function costKrw(cny, { chargedKrw, chargedStatus, payCurrency, payAmount }, fx) {
   if (chargedKrw !== '' && chargedKrw != null)
-    return { krw: Number(chargedKrw), est: chargedStatus === 'none', how: CHARGED[chargedStatus] || '청구 원화' }
-  if (payCurrency === 'KRW' && payAmount) return { krw: Math.round(Number(payAmount)), est: false, how: '원화 결제' }
-  if (cny && fx) return { krw: Math.round(Number(cny) * Number(fx)), est: true, how: `¥${cny} × ${Number(fx).toFixed(2)}` }
+    return {
+      krw: Number(chargedKrw),
+      est: chargedStatus === 'none',
+      how: CHARGED[chargedStatus] || '청구 원화',
+    }
+  if (payCurrency === 'KRW' && payAmount)
+    return { krw: Math.round(Number(payAmount)), est: false, how: '원화 결제' }
+  if (cny && fx)
+    return {
+      krw: Math.round(Number(cny) * Number(fx)),
+      est: true,
+      how: `¥${cny} × ${Number(fx).toFixed(2)}`,
+    }
   return { krw: null, est: true, how: '금액 없음' }
 }
 
@@ -61,7 +77,12 @@ function UploadButton({ onFile, busy }) {
           if (f) onFile(f)
         }}
       />
-      <button type="button" className="btn-secondary btn-sm" disabled={busy} onClick={() => ref.current?.click()}>
+      <button
+        type="button"
+        className="btn-secondary btn-sm"
+        disabled={busy}
+        onClick={() => ref.current?.click()}
+      >
         {busy ? '올리는 중…' : '증빙 올리기'}
       </button>
     </>
@@ -102,6 +123,7 @@ export default function OrderMoney({
   onShowRaw, // () => void: 마켓 원본 보기
   onPurchase, // (id?) => void: 구매기록 열기
   onJiyun, // (id?) => void: 집운 기록 열기
+  bare, // boolean?: 섹션 없이 내용만 (주문 상세 › 금액 탭 안, 2026-12-13)
 }) {
   const [open, setOpen] = useState(null)
   const [busy, setBusy] = useState(null)
@@ -129,15 +151,14 @@ export default function OrderMoney({
   const jKrw = jList.length ? sum(jList) : null
   const pEst = pList.some((x) => x.c.est)
   const jEst = jList.some((x) => x.c.est)
-  const settle = a ? a.settlement : o.totalPrice ?? null
+  const settle = a ? a.settlement : (o.totalPrice ?? null)
   const profit = cancelled || settle == null ? null : settle - (pKrw || 0) - (jKrw || 0)
   const profitEst = a?.estimated || pEst || jEst || jKrw == null
   const missing = [!pList.length && '타오바오 구매', !jList.length && '집운 배송비'].filter(Boolean)
 
   return (
-    <Section
-      name="금액"
-      id="money"
+    <MoneyWrap
+      bare={bare}
       sub={
         profit == null
           ? cancelled
@@ -207,7 +228,13 @@ export default function OrderMoney({
         )}
         <div className={`${styles.mRow} ${styles.mTotal}`}>
           <span className={styles.mLabel}>
-            {cancelled ? '정산' : a?.actual ? '정산 확정' : a?.estimated ? '정산 예정(추정)' : '정산 예정'}
+            {cancelled
+              ? '정산'
+              : a?.actual
+                ? '정산 확정'
+                : a?.estimated
+                  ? '정산 예정(추정)'
+                  : '정산 예정'}
           </span>
           <span className={styles.mVal}>
             {cancelled ? '없음 (취소·반품)' : settle == null ? '-' : formatWon(settle)}
@@ -283,9 +310,15 @@ export default function OrderMoney({
                   {` · ${c.krw == null ? '-' : won(c.krw) + '원'} (${c.how})`}
                 </span>
               </div>
-              <Docs docs={docsOf((d) => d.purchaseId === p.id || (d.kind === 'card' && !d.jiyunId))} />
+              <Docs
+                docs={docsOf((d) => d.purchaseId === p.id || (d.kind === 'card' && !d.jiyunId))}
+              />
               <div className={styles.evActs}>
-                <button type="button" className="btn-secondary btn-sm" onClick={() => onPurchase(p.id)}>
+                <button
+                  type="button"
+                  className="btn-secondary btn-sm"
+                  onClick={() => onPurchase(p.id)}
+                >
                   구매기록 보기
                 </button>
                 <UploadButton
@@ -317,15 +350,24 @@ export default function OrderMoney({
               </div>
               <Docs docs={docsOf((d) => d.jiyunId === j.id)} />
               <div className={styles.evActs}>
-                <button type="button" className="btn-secondary btn-sm" onClick={() => onJiyun(j.id)}>
+                <button
+                  type="button"
+                  className="btn-secondary btn-sm"
+                  onClick={() => onJiyun(j.id)}
+                >
                   집운 기록 보기
                 </button>
-                <UploadButton busy={busy === `j${j.id}`} onFile={up(`j${j.id}`, { kind: 'jiyun', jiyunId: j.id })} />
+                <UploadButton
+                  busy={busy === `j${j.id}`}
+                  onFile={up(`j${j.id}`, { kind: 'jiyun', jiyunId: j.id })}
+                />
               </div>
             </div>
           ))}
         </CutRow>
-        <div className={`${styles.mRow} ${styles.mTotal} ${profit != null && profit < 0 ? styles.mLoss : ''}`}>
+        <div
+          className={`${styles.mRow} ${styles.mTotal} ${profit != null && profit < 0 ? styles.mLoss : ''}`}
+        >
           <span className={styles.mLabel}>이익{profitEst && profit != null ? '(추정)' : ''}</span>
           <span className={styles.mVal}>
             {profit == null ? '-' : `${profit < 0 ? '−' : ''}${won(Math.abs(profit))}원`}
@@ -333,6 +375,15 @@ export default function OrderMoney({
           </span>
         </div>
       </div>
+    </MoneyWrap>
+  )
+}
+
+function MoneyWrap({ bare, sub, children }) {
+  if (bare) return children
+  return (
+    <Section name="금액" id="money" sub={sub}>
+      {children}
     </Section>
   )
 }

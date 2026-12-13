@@ -34,7 +34,7 @@
 
 /* 목록 | 상세 */
 .split {
-  grid-template-columns: minmax(0, 1.4fr) minmax(360px, 1fr);
+  grid-template-columns: minmax(0, 1.5fr) minmax(380px, 1fr);
   gap: var(--page-gap);
 }
 
@@ -67,6 +67,7 @@
 .rows {
   display: flex;
   flex-direction: column;
+  overflow: hidden; /* 가로 스크롤 없음 (2026-12-13) */
 }
 
 .row {
@@ -162,7 +163,9 @@
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
-  font-family: var(--font-num); /* 코드·번호 — monospace 는 윈도우에서 한글이 굴림체로 깨져 숫자 글꼴 + 고정폭 숫자로 (2026-10-29) */
+  font-family: var(
+    --font-num
+  ); /* 코드·번호 — monospace 는 윈도우에서 한글이 굴림체로 깨져 숫자 글꼴 + 고정폭 숫자로 (2026-10-29) */
   font-variant-numeric: tabular-nums;
 }
 
@@ -435,7 +438,9 @@
 
 .ref b {
   color: var(--color-text);
-  font-family: var(--font-num); /* 코드·번호 — monospace 는 윈도우에서 한글이 굴림체로 깨져 숫자 글꼴 + 고정폭 숫자로 (2026-10-29) */
+  font-family: var(
+    --font-num
+  ); /* 코드·번호 — monospace 는 윈도우에서 한글이 굴림체로 깨져 숫자 글꼴 + 고정폭 숫자로 (2026-10-29) */
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
@@ -956,7 +961,6 @@
   color: var(--color-primary);
 }
 
-
 /* ---------------------------------------------------------------- 모바일 (≤ 768px) — 플레이북 'AGC 모바일 화면 설계' §4.3 */
 .mNextLine {
   color: var(--color-primary) !important;
@@ -1345,45 +1349,140 @@
   cursor: default;
 }
 
-/* 완료 탭 — 정산 단계 칩 (2026-11-11) */
+/* 완료 · 처리 탭 — 단계 칸 (2026-12-13: 알약 칩 → 1px 선으로 나눈 칸. 이름 · 건수 · 받을 돈) */
 .settleChips {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 8px var(--space-4);
   border-bottom: 1px solid var(--color-border);
 }
 
 .settleChip {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-  padding: 3px 10px;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 6px var(--space-3);
+  border: 0;
+  border-right: 1px solid var(--color-border);
+  border-radius: 0;
   background: var(--color-bg);
   color: var(--color-text-sub);
   font-size: 12px;
+  text-align: left;
+  white-space: nowrap;
   cursor: pointer;
 }
 
+.settleChip:last-child {
+  border-right: 0;
+}
+
+.settleChip:hover {
+  background: var(--color-bg-app);
+}
+
 .settleChip b {
+  color: var(--color-text);
   font-family: var(--font-num);
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .settleChip small {
+  min-height: 16px;
   color: var(--color-text-weak);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
 .settleOn {
-  border-color: var(--color-primary);
+  box-shadow: inset 0 -2px 0 var(--color-primary);
   color: var(--color-text);
   font-weight: 600;
 }
 
+/* 목록 줄 (데스크톱, 2026-12-13) — 마켓 · 주문 · 상품 · 금액 · 상태, 칸 폭 고정이라 가로로 넘치지 않음 */
+.rowD {
+  grid-template-columns: 52px 104px minmax(0, 1fr) 84px 132px;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 6px var(--space-4);
+}
+
+.mk {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--color-text-sub);
+  white-space: nowrap;
+}
+
+.mk i {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.mk_naver {
+  background: var(--color-naver);
+}
+
+.mk_coupang {
+  background: var(--color-coupang);
+}
+
+.mk_shop {
+  background: var(--color-primary);
+}
+
+.codeCol {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.codeCol b {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.codeCol small {
+  color: var(--color-text-weak);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rowD .prod b {
+  font-size: 13px;
+}
+
+.rowD .price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rowD .price small {
+  font-size: 11px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.rowD .rowState {
+  font-size: 12px;
+}
+
+/* 주문 상세 › 요약 — 상품 + 진행 막대 */
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
 /* 주문 접수 › 상품 상세 (2026-11-16) — 사진 + 이름 · 옵션 · 링크 한 줄 */
 .prodRow {
   display: flex;
