@@ -8,6 +8,7 @@ export const toShippingOption = (o) => ({
   option1: o.option1,
   option2: o.option2 || '',
   priceCny: o.price_cny, // 문자열 "39.90"
+  priceUsd: o.price_usd ?? null, // 미국 상품 달러 상품가 — 표시용 (2026-12-13)
   photoUrl: fileUrl(o.photo_url),
   volumeMl: o.volume_ml ?? null, // 정수 (ml)
   weightG: o.weight_g ?? null, // 정수 (g) — 용량 + 박스
