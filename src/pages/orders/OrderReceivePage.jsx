@@ -1256,7 +1256,7 @@ export default function OrderReceivePage() {
     )
   const listPages = Math.max(1, Math.ceil(filtered.length / listSize))
   const curLp = Math.min(lp, listPages)
-  const visible = mobile ? filtered : filtered.slice((curLp - 1) * listSize, curLp * listSize)
+  const visible = filtered.slice((curLp - 1) * listSize, curLp * listSize)
   const evPages = Math.max(1, Math.ceil((detail?.events.length || 0) / eventSize))
   const curEp = Math.min(ep, evPages)
   const o = detail?.order
@@ -1357,15 +1357,13 @@ export default function OrderReceivePage() {
           fill="stretch"
           bodyRef={listRef}
           footer={
-            !mobile && (
-              <Pager
-                page={curLp}
-                pageCount={listPages}
-                total={filtered.length}
-                unit="건"
-                onChange={setLp}
-              />
-            )
+            <Pager
+              page={curLp}
+              pageCount={listPages}
+              total={filtered.length}
+              unit="건"
+              onChange={setLp}
+            />
           }
         >
           <div data-fit-head>
@@ -1520,205 +1518,58 @@ export default function OrderReceivePage() {
             </p>
           )}
           <div className={styles.rows} role="list" data-fit-list>
-            {visible.map((it) =>
-              !mobile ? (
-                <button
-                  key={it.id}
-                  type="button"
-                  role="listitem"
-                  className={`${styles.row} ${styles.rowD} ${it.id === selected ? styles.rowOn : ''}`}
-                  onClick={() => openOrder(it.id)}
-                >
-                  <span className={styles.mk}>
-                    <i className={styles['mk_' + it.market]} />
-                    {MARKETS[it.market]?.label || it.market}
-                  </span>
-                  <span className={styles.codeCol}>
-                    <b className={styles.code}>{it.code || '코드 없음'}</b>
-                    <small>{kstTime(it.paidAt || it.orderedAt)}</small>
-                  </span>
-                  <span className={styles.prod}>
-                    <b title={it.productName}>{it.productName}</b>
-                    <small>
-                      {it.optionName && `${it.optionName} · `}×{it.quantity} · {it.receiver.name}
-                    </small>
-                  </span>
-                  <span className={styles.price}>
-                    {it.amount
-                      ? formatWon(it.amount.total)
-                      : it.totalPrice == null
-                        ? '-'
-                        : formatWon(it.totalPrice)}
-                    <small
-                      className={it.amount?.discountSeller ? styles.sellerCut : styles.weak}
-                      title={
-                        it.amount?.discount > 0
-                          ? `할인 ${minus(it.amount.discount)} · ${burdenText(it.amount, it.market)}`
-                          : undefined
-                      }
-                    >
-                      {it.amount?.discount > 0 ? `할인 ${minus(it.amount.discount)}` : '\u00a0'}
-                    </small>
-                  </span>
-                  {(() => {
-                    const r = rowStatus(it)
-                    return (
-                      <span className={styles.rowState}>
-                        <StatusDot tone={r.tone}>{r.text}</StatusDot>
-                        <small className={r.subBad ? styles.bad : styles.weak}>
-                          {r.sub || '\u00a0'}
-                        </small>
-                      </span>
-                    )
-                  })()}
-                </button>
-              ) : (
-                <button
-                  key={it.id}
-                  type="button"
-                  role="listitem"
-                  className={`${styles.row} ${it.id === selected ? styles.rowOn : ''}`}
-                  onClick={() => openOrder(it.id)}
-                >
-                  <MarketMark market={it.market} />
-                  <span className={styles.prod}>
-                    <b>
-                      <span className={styles.code}>{it.code || '코드 없음'}</span> {it.productName}
-                    </b>
-                    <small>
-                      {it.optionName && `${it.optionName} · `}×{it.quantity} · {it.receiver.name} ·{' '}
-                      {kstTime(it.paidAt || it.orderedAt)}
-                    </small>
-                    {/* 모바일 — 셋째 줄 '다음 할 일' (utils/nextAction) */}
-                    {mobile &&
-                      (() => {
-                        // 배송완료 · 자동 확정 예정일이 있으면 그 D-day 를 셋째 줄에 (데스크탑과 같은 문구, 2026-11-19)
-                        const ad =
-                          !it.claimType && it.stage === 'done' && it.settle?.stage === 'delivered'
-                            ? autoDecideText(it.autoDecide)
-                            : null
-                        if (ad)
-                          return (
-                            <small
-                              className={`${styles.mNextLine} ${styles['ad_' + ad.tone]}`}
-                              title={ad.title}
-                            >
-                              배송완료 · {ad.text}
-                            </small>
-                          )
-                        const n = nextAction(it)
-                        return (
-                          n && (
-                            <small
-                              className={`${styles.mNextLine} ${n.tone === 'danger' ? styles.bad : n.tone === 'neutral' ? styles.weak : ''}`}
-                            >
-                              {KIND_PREFIX[n.kind] ? `${KIND_PREFIX[n.kind]}: ` : ''}
-                              {n.label}
-                              {n.info && ` · ${n.info}`}
-                            </small>
-                          )
-                        )
-                      })()}
-                  </span>
-                  {/* 취소·반품 완료면 첫 줄 = 클레임(빨강), 둘째 줄 = 사유 (통관부호·마켓 상태는 의미가 없어 뺀다) */}
-                  {it.claimType && it.stage === 'cancelled' ? (
+            {visible.map((it) => (
+              <button
+                key={it.id}
+                type="button"
+                role="listitem"
+                className={`${styles.row} ${styles.rowD} ${mobile ? styles.rowM : ''} ${it.id === selected ? styles.rowOn : ''}`}
+                onClick={() => openOrder(it.id)}
+              >
+                <span className={styles.mk}>
+                  <i className={styles['mk_' + it.market]} />
+                  {MARKETS[it.market]?.label || it.market}
+                </span>
+                <span className={styles.codeCol}>
+                  <b className={styles.code}>{it.code || '코드 없음'}</b>
+                  <small>{kstTime(it.paidAt || it.orderedAt)}</small>
+                </span>
+                <span className={styles.prod}>
+                  <b title={it.productName}>{it.productName}</b>
+                  <small>
+                    {it.optionName && `${it.optionName} · `}×{it.quantity} · {it.receiver.name}
+                  </small>
+                </span>
+                <span className={styles.price}>
+                  {it.amount
+                    ? formatWon(it.amount.total)
+                    : it.totalPrice == null
+                      ? '-'
+                      : formatWon(it.totalPrice)}
+                  <small
+                    className={it.amount?.discountSeller ? styles.sellerCut : styles.weak}
+                    title={
+                      it.amount?.discount > 0
+                        ? `할인 ${minus(it.amount.discount)} · ${burdenText(it.amount, it.market)}`
+                        : undefined
+                    }
+                  >
+                    {it.amount?.discount > 0 ? `할인 ${minus(it.amount.discount)}` : '\u00a0'}
+                  </small>
+                </span>
+                {(() => {
+                  const r = rowStatus(it)
+                  return (
                     <span className={styles.rowState}>
-                      <StatusDot tone="danger">{claimLabel(it)}</StatusDot>
-                      <small
-                        className={styles.weak}
-                        title={[it.claimReason, it.claimStatus].filter(Boolean).join(' · ')}
-                      >
-                        {it.claimReason || '사유 없음'}
+                      <StatusDot tone={r.tone}>{r.text}</StatusDot>
+                      <small className={r.subBad ? styles.bad : styles.weak}>
+                        {r.sub || '\u00a0'}
                       </small>
                     </span>
-                  ) : (
-                    <span className={styles.rowState}>
-                      <StatusDot tone={PCCC_STATUS[it.pcccStatus].tone}>
-                        {PCCC_STATUS[it.pcccStatus].short}
-                      </StatusDot>
-                      <small className={styles.weak}>
-                        {/* 처리 단계면 진행 위치 — 4칸 막대 + 지금 칸 이름 */}
-                        {it.stage === 'processing' && it.progress && (
-                          <span
-                            className={styles.prog}
-                            title={`처리 ${it.progress.step + 1}/${it.progress.total} — ${it.progress.label}`}
-                          >
-                            {Array.from({ length: it.progress.total }, (_, i) => (
-                              <i key={i} className={i <= it.progress.step ? styles.progOn : ''} />
-                            ))}
-                            <b>{it.progress.label}</b>{' '}
-                          </span>
-                        )}
-                        {it.claimType && (
-                          <span
-                            className={styles.claimText}
-                            title={[it.claimReason, it.claimStatus].filter(Boolean).join(' · ')}
-                          >
-                            ● {claimLabel(it)}{' '}
-                          </span>
-                        )}
-                        {/* 완료 단계 — '배송완료 · 구매확정 대기 중' / '구매확정 완료' (utils/nextAction, 2026-11-06) */}
-                        {it.stage === 'done' &&
-                          !it.claimType &&
-                          (() => {
-                            const n = nextAction(it)
-                            const ad =
-                              it.settle?.stage === 'delivered'
-                                ? autoDecideText(it.autoDecide)
-                                : null
-                            return (
-                              <>
-                                {/* 예정일이 있으면 '배송완료 · 자동 확정 11/22 (D-6)' 로 짧게 — 줄이 금액 칸을 넘지 않게 */}
-                                {ad
-                                  ? '배송완료'
-                                  : n
-                                    ? `${n.label}${n.info ? ` · ${n.info}` : ''}`
-                                    : ''}
-                                {ad && (
-                                  <span
-                                    className={`${styles.adLine} ${styles['ad_' + ad.tone]}`}
-                                    title={ad.title}
-                                  >
-                                    {' · '}
-                                    <i className={styles.adDot} />
-                                    {ad.text}
-                                  </span>
-                                )}
-                              </>
-                            )
-                          })()}
-                        {it.stage !== 'done' && !(it.stage === 'processing' && it.progress) && (
-                          <>
-                            {MARKET_STATUS[it.marketStatus] || it.marketStatus}
-                            {it.confirmed && ' · 발주확인됨'}
-                          </>
-                        )}
-                      </small>
-                    </span>
-                  )}
-                  {/* 줄 높이를 모든 행에서 같게 — 둘째 줄은 할인이 없어도 자리를 둔다, 길면 말줄임(올리면 전체) */}
-                  <span className={styles.price}>
-                    {it.amount
-                      ? formatWon(it.amount.total)
-                      : it.totalPrice == null
-                        ? '-'
-                        : formatWon(it.totalPrice)}
-                    <small
-                      className={it.amount?.discountSeller ? styles.sellerCut : styles.weak}
-                      title={
-                        it.amount?.discount > 0
-                          ? `할인 ${minus(it.amount.discount)} · ${burdenText(it.amount, it.market)}`
-                          : undefined
-                      }
-                    >
-                      {it.amount?.discount > 0
-                        ? `${minus(it.amount.discount)} ${burdenText(it.amount, it.market)}`
-                        : '\u00a0'}
-                    </small>
-                  </span>
-                </button>
-              ),
-            )}
+                  )
+                })()}
+              </button>
+            ))}
           </div>
         </Section>
 

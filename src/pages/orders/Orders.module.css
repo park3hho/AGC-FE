@@ -1600,3 +1600,68 @@ small.ad_warning {
 .mNextLine.ad_success {
   color: var(--color-success);
 }
+
+/* 모바일 줄 (2026-12-13) — 1줄: 마켓 · 주문번호 · 금액 / 2줄: 상품 / 3줄: 상태. 페이지 넘김 */
+.rowM {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'mk code price'
+    'prod prod prod'
+    'state state state';
+  row-gap: 2px;
+  column-gap: var(--space-2);
+  padding: 8px var(--space-4);
+}
+
+.rowM .mk {
+  grid-area: mk;
+}
+
+.rowM .codeCol {
+  grid-area: code;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.rowM .prod {
+  grid-area: prod;
+}
+
+.rowM .prod small {
+  display: none;
+}
+
+.rowM .price {
+  grid-area: price;
+}
+
+.rowM .price small {
+  display: none;
+}
+
+.rowM .rowState {
+  grid-area: state;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+}
+
+@media (max-width: 768px) {
+  .settleChips {
+    flex-wrap: wrap;
+  }
+  .settleChip {
+    flex: 1 1 33%;
+    padding: 4px var(--space-3);
+    border-bottom: 1px solid var(--color-border);
+  }
+  .settleChip b {
+    font-size: 13px;
+  }
+}
+
+.rowM .rowState small {
+  display: inline;
+}
+
