@@ -3,7 +3,10 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import { getSalesSummary } from '@/api/sales'
 import PageHeader from '@/components/common/PageHeader'
+import Pager from '@/components/common/Pager'
 import Section from '@/components/common/Section'
+import { useMobile } from '@/hooks/useMobile'
+import { usePagedRows } from '@/hooks/usePagedRows'
 import styles from './Sales.module.css'
 
 const MONTH_TARGET = 910000 // 월 이익 목표 — 2026-12 사용자 "이번달 목표 금액 91만원" (이전 60만 원)
@@ -50,7 +53,7 @@ function Kpi({ label, value, sub, tone }) {
   )
 }
 
-// 날짜별 막대 — 매출(연한 막대) 위에 이익(진한 막대). 칸이 많으면 가로 스크롤
+// 날짜별 막대 — 매출(연한 막대) 위에 이익(진한 막대). 가로 스크롤 없이 칸 폭에 맞춤, 칸이 좁으면 날짜 · 건수 글자는 몇 칸마다 (2026-12-13)
 // 주별로 묶기 — 월요일 시작 주 (KST 날짜), 매출·이익·건수 합 (2026-11-21 사용자)
 const toWeeks = (days) => {
   const by = new Map()
@@ -71,18 +74,20 @@ const toWeeks = (days) => {
 }
 const md = (s) => s.slice(5).replace('-', '/')
 
-function DayChart({ days, weekly }) {
+function DayChart({ days, weekly, mobile }) {
   const max = Math.max(1, ...days.map((d) => d.revenue))
+  const step = Math.max(1, Math.ceil(days.length / (mobile ? 8 : 31))) // 날짜 글자 간격
+  const showCount = !mobile || days.length <= 16
   return (
     <div className={styles.chartWrap}>
       <div className={styles.chart} style={{ '--n': days.length }}>
-        {days.map((d) => (
+        {days.map((d, i) => (
           <div
             key={d.date}
             className={styles.bar}
             title={`${weekly ? `${d.date} ~ ${d.end} 주` : d.date} · ${d.lines}건 · 매출 ${won(d.revenue)} · 이익 ${won(d.profit)}${d.marginPct != null ? ` (${d.marginPct}%)` : ''}`}
           >
-            <span className={styles.barCount}>{d.lines || ''}</span>
+            <span className={styles.barCount}>{showCount ? d.lines || '' : ''}</span>
             <div className={styles.barTrack}>
               <i className={styles.barRev} style={{ height: `${(d.revenue / max) * 100}%` }} />
               <i
@@ -90,7 +95,13 @@ function DayChart({ days, weekly }) {
                 style={{ height: `${(Math.abs(d.profit) / max) * 100}%` }}
               />
             </div>
-            <span className={styles.barDate}>{weekly ? `${md(d.date)}~` : md(d.date)}</span>
+            <span className={styles.barDate}>
+              {i % step === 0 || i === days.length - 1
+                ? weekly
+                  ? `${md(d.date)}~`
+                  : md(d.date)
+                : '\u00a0'}
+            </span>
           </div>
         ))}
       </div>
@@ -114,6 +125,9 @@ export default function SalesPage() {
   const [params, setParams] = useSearchParams()
   const preset = params.get('p') || 'month'
   const weekly = params.get('g') === 'week' // 날짜별 › 일별 · 주별
+  const mobile = useMobile()
+  // 아래 칸 보기 — 한 번에 한 섹션 (스크롤 없음, 2026-12-13). 모바일은 요약도 탭 하나
+  const view = params.get('v') || (mobile ? 'summary' : 'days')
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -133,6 +147,11 @@ export default function SalesPage() {
       .finally(() => setLoading(false))
   }, [range])
 
+  const setView = (v) => {
+    const next = new URLSearchParams(params)
+    next.set('v', v)
+    setParams(next, { replace: true })
+  }
   const setWeekly = (on) => {
     const next = new URLSearchParams(params)
     if (on) next.set('g', 'week')
@@ -143,11 +162,13 @@ export default function SalesPage() {
     const next = new URLSearchParams()
     if (k !== 'month') next.set('p', k)
     if (weekly) next.set('g', 'week')
+    if (params.get('v')) next.set('v', params.get('v'))
     setParams(next, { replace: true })
   }
   const setCustom = (from, to) => {
     const next = new URLSearchParams({ p: 'custom' })
     if (weekly) next.set('g', 'week')
+    if (params.get('v')) next.set('v', params.get('v'))
     if (from) next.set('from', from)
     if (to) next.set('to', to)
     setParams(next, { replace: true })
@@ -165,6 +186,16 @@ export default function SalesPage() {
     const passed = Math.max(24, elapsedHours) // 월 초 24시간 안은 하루로 (너무 들쭉날쭉 방지)
     return Math.round((t.profit / passed) * days * 24)
   }, [preset, t])
+
+  const pgP = usePagedRows(data?.products, { fallback: 44, reset: [range] })
+  const pgO = usePagedRows(data?.orders, { fallback: 48, reset: [range] })
+  const VIEWS = [
+    ...(mobile ? [['summary', '요약']] : []),
+    ['days', '날짜별'],
+    ['markets', '판매처별'],
+    ['products', '제품별'],
+    ['orders', '주문별'],
+  ]
 
   return (
     <main className="page-flat">
@@ -208,7 +239,13 @@ export default function SalesPage() {
         {error && <p className="form-error">{error}</p>}
       </Section>
 
-      <Section name="요약" id="summary" title={false} plain>
+      <Section
+        name="요약"
+        id="summary"
+        title={false}
+        plain
+        className={mobile && view !== 'summary' ? 'mobile-hidden' : ''}
+      >
         <div className={styles.kpis} aria-busy={loading}>
           <Kpi label="매출" value={t ? man(t.revenue) : '-'} sub={t ? won(t.revenue) : ''} />
           <Kpi
@@ -261,45 +298,66 @@ export default function SalesPage() {
         )}
         {t?.estimatedLines > 0 && (
           <p className={styles.note}>
-            구매·집운 기록 전이라 원가를 추정한 주문 {t.estimatedLines}건 포함 — 기록이 들어오면
-            실제 값으로 바뀌어요
+            구매·집운 기록 전이라 원가 추정 주문 {t.estimatedLines}건 포함 — 기록이 들어오면 실제
+            값으로 바뀜
           </p>
         )}
       </Section>
 
-      <Section
-        name="날짜별"
-        id="days"
-        sub={
-          data &&
-          (weekly ? `${toWeeks(data.days).length}주 · 월요일 시작` : `${data.days.length}일`)
-        }
-        action={
-          <div className={styles.chips} role="group" aria-label="일별 · 주별">
-            {[
-              [false, '일별'],
-              [true, '주별'],
-            ].map(([on, label]) => (
-              <button
-                key={label}
-                type="button"
-                className={`${styles.chip} ${weekly === on ? styles.chipOn : ''}`}
-                onClick={() => setWeekly(on)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        }
-      >
-        {data && data.days.length > 0 ? (
-          <DayChart days={weekly ? toWeeks(data.days) : data.days} weekly={weekly} />
-        ) : (
-          <p className={styles.empty}>주문이 없어요</p>
-        )}
-      </Section>
+      <div className={styles.vtabs} role="tablist" aria-label="보기">
+        {VIEWS.map(([k, label]) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={view === k}
+            className={view === k ? styles.vOn : ''}
+            onClick={() => setView(k)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
-      <div className={styles.grid2}>
+      {view === 'days' && (
+        <Section
+          name="날짜별"
+          id="days"
+          sub={
+            data &&
+            (weekly ? `${toWeeks(data.days).length}주 · 월요일 시작` : `${data.days.length}일`)
+          }
+          action={
+            <div className={styles.chips} role="group" aria-label="일별 · 주별">
+              {[
+                [false, '일별'],
+                [true, '주별'],
+              ].map(([on, label]) => (
+                <button
+                  key={label}
+                  type="button"
+                  className={`${styles.chip} ${weekly === on ? styles.chipOn : ''}`}
+                  onClick={() => setWeekly(on)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          }
+        >
+          {data && data.days.length > 0 ? (
+            <DayChart
+              days={weekly ? toWeeks(data.days) : data.days}
+              weekly={weekly}
+              mobile={mobile}
+            />
+          ) : (
+            <p className={styles.empty}>주문 없음</p>
+          )}
+        </Section>
+      )}
+
+      {view === 'markets' && (
         <Section name="판매처별" id="markets" flush>
           <div className={styles.table}>
             <div className={`${styles.row} ${styles.mrow} ${styles.head}`}>
@@ -327,24 +385,28 @@ export default function SalesPage() {
             ))}
           </div>
         </Section>
+      )}
 
+      {view === 'products' && (
         <Section
           name="제품별"
           id="products"
           sub={data && `${data.products.length}개 · 이익 순`}
           flush
-          fill
+          fill="stretch"
+          bodyRef={pgP.ref}
+          footer={<Pager {...pgP.pager} unit="개" />}
         >
           <div className={styles.table}>
-            <div className={`${styles.row} ${styles.prow} ${styles.head}`}>
+            <div className={`${styles.row} ${styles.prow} ${styles.head}`} data-fit-head>
               <span>제품</span>
               <span className={styles.num}>건수</span>
               <span className={styles.num}>매출</span>
               <span className={styles.num}>이익</span>
               <span className={styles.num}>마진</span>
             </div>
-            {(data?.products || []).map((p) => (
-              <div key={p.key} className={`${styles.row} ${styles.prow}`}>
+            {pgP.visible.map((p) => (
+              <div key={p.key} className={`${styles.row} ${styles.prow}`} data-fit-row>
                 <span className={styles.main}>
                   <b>{p.title}</b>
                   <small className={styles.mono}>{p.key}</small>
@@ -363,99 +425,108 @@ export default function SalesPage() {
             ))}
           </div>
         </Section>
-      </div>
+      )}
 
-      <Section
-        name="주문별"
-        id="orders"
-        sub={data && `${data.orders.length}줄 · 최근 순`}
-        flush
-        fill
-      >
-        {data && data.orders.length === 0 && <p className={styles.empty}>주문이 없어요</p>}
-        {data && data.orders.length > 0 && (
-          <div className={styles.table} role="table" aria-label="주문별 이익">
-            <div className={`${styles.row} ${styles.orow} ${styles.head}`} role="row">
-              <span role="columnheader">주문</span>
-              <span role="columnheader">상품</span>
-              <span role="columnheader" className={styles.num}>
-                매출
-              </span>
-              <span role="columnheader" className={styles.num}>
-                정산
-              </span>
-              <span role="columnheader" className={styles.num}>
-                구매
-              </span>
-              <span role="columnheader" className={styles.num}>
-                집운
-              </span>
-              <span role="columnheader" className={styles.num}>
-                이익
-              </span>
-              <span role="columnheader" className={styles.num}>
-                마진
-              </span>
-            </div>
-            {data.orders.map((o) => (
+      {view === 'orders' && (
+        <Section
+          name="주문별"
+          id="orders"
+          sub={data && `${data.orders.length}줄 · 최근 순`}
+          flush
+          fill="stretch"
+          bodyRef={pgO.ref}
+          footer={<Pager {...pgO.pager} unit="줄" />}
+        >
+          {data && data.orders.length === 0 && <p className={styles.empty}>주문 없음</p>}
+          {data && data.orders.length > 0 && (
+            <div className={styles.table} role="table" aria-label="주문별 이익">
               <div
-                key={o.id}
+                className={`${styles.row} ${styles.orow} ${styles.head}`}
                 role="row"
-                tabIndex={0}
-                className={`${styles.row} ${styles.orow} ${styles.click} ${o.cancelled ? styles.cancel : ''}`}
-                onClick={() => navigate(`/orders/${o.id}`)}
-                onKeyDown={(e) => e.key === 'Enter' && navigate(`/orders/${o.id}`)}
+                data-fit-head
               >
-                <span role="cell" className={styles.main}>
-                  <b className={styles.mono}>{o.code}</b>
-                  <small>
-                    {o.date.slice(5).replace('-', '/')} · {MARKET[o.market] || o.market}
-                    {o.cancelled ? ' · 취소' : ''}
-                  </small>
+                <span role="columnheader">주문</span>
+                <span role="columnheader">상품</span>
+                <span role="columnheader" className={styles.num}>
+                  매출
                 </span>
-                <span role="cell" className={styles.main}>
-                  <b>{o.productName}</b>
-                  <small>
-                    {o.optionName}
-                    {o.quantity > 1 ? ` ×${o.quantity}` : ''}
-                  </small>
+                <span role="columnheader" className={styles.num}>
+                  정산
                 </span>
-                <span role="cell" className={styles.num} data-label="매출">
-                  {won(o.revenue)}
+                <span role="columnheader" className={styles.num}>
+                  구매
                 </span>
-                <span role="cell" className={styles.num} data-label="정산">
-                  {won(o.settlement)}
-                  {o.estimated.includes('settlement') && (
-                    <em title="쿠팡 정산 전 — 수수료율로 계산">추정</em>
-                  )}
+                <span role="columnheader" className={styles.num}>
+                  집운
                 </span>
-                <span role="cell" className={styles.num} data-label="구매">
-                  {won(o.purchase)}
-                  {o.estimated.includes('purchase') && (
-                    <em title="타오바오 구매 전 — 조사가로 계산">추정</em>
-                  )}
+                <span role="columnheader" className={styles.num}>
+                  이익
                 </span>
-                <span role="cell" className={styles.num} data-label="집운">
-                  {won(o.jiyun)}
-                  {o.estimated.includes('jiyun') && (
-                    <em title="집운 결제 전 — 배송비 추정">추정</em>
-                  )}
-                </span>
-                <span
-                  role="cell"
-                  className={`${styles.num} ${o.profit < 0 ? styles.bad : ''}`}
-                  data-label="이익"
-                >
-                  <b>{won(o.profit)}</b>
-                </span>
-                <span role="cell" className={styles.num} data-label="마진">
-                  {pct(o.marginPct)}
+                <span role="columnheader" className={styles.num}>
+                  마진
                 </span>
               </div>
-            ))}
-          </div>
-        )}
-      </Section>
+              {pgO.visible.map((o) => (
+                <div
+                  key={o.id}
+                  role="row"
+                  data-fit-row
+                  tabIndex={0}
+                  className={`${styles.row} ${styles.orow} ${styles.click} ${o.cancelled ? styles.cancel : ''}`}
+                  onClick={() => navigate(`/orders/${o.id}`)}
+                  onKeyDown={(e) => e.key === 'Enter' && navigate(`/orders/${o.id}`)}
+                >
+                  <span role="cell" className={styles.main}>
+                    <b className={styles.mono}>{o.code}</b>
+                    <small>
+                      {o.date.slice(5).replace('-', '/')} · {MARKET[o.market] || o.market}
+                      {o.cancelled ? ' · 취소' : ''}
+                    </small>
+                  </span>
+                  <span role="cell" className={styles.main}>
+                    <b>{o.productName}</b>
+                    <small>
+                      {o.optionName}
+                      {o.quantity > 1 ? ` ×${o.quantity}` : ''}
+                    </small>
+                  </span>
+                  <span role="cell" className={styles.num} data-label="매출">
+                    {won(o.revenue)}
+                  </span>
+                  <span role="cell" className={styles.num} data-label="정산">
+                    {won(o.settlement)}
+                    {o.estimated.includes('settlement') && (
+                      <em title="쿠팡 정산 전 — 수수료율로 계산">추정</em>
+                    )}
+                  </span>
+                  <span role="cell" className={styles.num} data-label="구매">
+                    {won(o.purchase)}
+                    {o.estimated.includes('purchase') && (
+                      <em title="타오바오 구매 전 — 조사가로 계산">추정</em>
+                    )}
+                  </span>
+                  <span role="cell" className={styles.num} data-label="집운">
+                    {won(o.jiyun)}
+                    {o.estimated.includes('jiyun') && (
+                      <em title="집운 결제 전 — 배송비 추정">추정</em>
+                    )}
+                  </span>
+                  <span
+                    role="cell"
+                    className={`${styles.num} ${o.profit < 0 ? styles.bad : ''}`}
+                    data-label="이익"
+                  >
+                    <b>{won(o.profit)}</b>
+                  </span>
+                  <span role="cell" className={styles.num} data-label="마진">
+                    {pct(o.marginPct)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </Section>
+      )}
     </main>
   )
 }

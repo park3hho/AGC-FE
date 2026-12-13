@@ -111,7 +111,9 @@
 .doc :global(code) {
   padding: 1px 4px;
   background: var(--color-bg-sub);
-  font-family: var(--font-num); /* 코드·번호 — monospace 는 윈도우에서 한글이 굴림체로 깨져 숫자 글꼴 + 고정폭 숫자로 (2026-10-29) */
+  font-family: var(
+    --font-num
+  ); /* 코드·번호 — monospace 는 윈도우에서 한글이 굴림체로 깨져 숫자 글꼴 + 고정폭 숫자로 (2026-10-29) */
   font-variant-numeric: tabular-nums;
   font-size: 12.5px;
 }
@@ -119,7 +121,8 @@
 .doc :global(pre) {
   margin: 0 0 var(--space-3);
   padding: var(--space-3);
-  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
   background: var(--color-bg-sub);
   border: 1px solid var(--color-border);
 }
@@ -131,11 +134,12 @@
 
 .doc :global(.md-table) {
   margin: 0 0 var(--space-3);
-  overflow-x: auto;
 }
 
 .doc :global(table) {
   width: 100%;
+  table-layout: fixed;
+  overflow-wrap: anywhere;
   border-collapse: collapse;
   font-size: 13px;
 }
@@ -163,7 +167,7 @@
   }
 }
 
-/* 모바일 — 코드 블록은 줄바꿈 (가로로 밀지 않게). 표는 .md-table 칸 안에서만 가로로 민다 (문서라서 예외, 모바일 설계 §4.15) */
+/* 모바일 — 코드 블록은 줄바꿈 (가로로 밀지 않게). 표도 칸 안에서 줄바꿈 (2026-12-13 가로 스크롤 없음) */
 @media (max-width: 768px) {
   .doc :global(pre) {
     white-space: pre-wrap;
@@ -173,4 +177,37 @@
   .doc :global(code) {
     word-break: break-all;
   }
+}
+
+/* 본문 쪽 넘김 (2026-12-13) — 본문 높이만큼 다단으로 쪼개 한 쪽씩, 가로 · 세로 스크롤 없음 */
+.pageBox {
+  overflow: hidden;
+  padding: 0 16px;
+}
+
+.paged {
+  max-width: none;
+  padding-top: var(--space-3);
+  box-sizing: border-box;
+  column-fill: auto;
+  transition: transform 0.15s ease;
+  overflow-wrap: anywhere;
+}
+
+.paged :global(h2),
+.paged :global(h3) {
+  break-after: avoid;
+}
+
+.paged :global(pre),
+.paged :global(tr),
+.paged :global(blockquote) {
+  break-inside: avoid;
+}
+
+.toc {
+  max-width: 260px;
+  height: 28px;
+  padding: 0 6px;
+  font-size: 12px;
 }
