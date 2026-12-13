@@ -55,3 +55,14 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* 미국(아마존) 상품 — 옵션 줄에 달러 상품가 · 배송비 두 칸 (2026-12-13) */
+.page .optionRowUsd {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 84px 84px var(--touch-min);
+}
+
+@media (max-width: 480px) {
+  .page .optionRowUsd {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 64px 64px var(--touch-min);
+  }
+}

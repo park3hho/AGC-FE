@@ -63,6 +63,7 @@ export default function PriceDetailPage() {
     )
   }
   if (!item) return null
+  const us = item.options.some((o) => o.priceUsd != null) // 미국(아마존) 상품 조사 — 달러 · 배송비(달러)
 
   const startBarcodes = () => {
     setBarcodes(Object.fromEntries(item.options.map((o) => [o.id, o.barcode])))
@@ -121,7 +122,7 @@ export default function PriceDetailPage() {
               <dd>{item.researchedAt}</dd>
             </div>
             <div className={detail.row}>
-              <dt>타오바오</dt>
+              <dt>{us ? '아마존' : '타오바오'}</dt>
               <dd>
                 <ExternalLink href={item.taobaoUrl} />
               </dd>
@@ -188,7 +189,14 @@ export default function PriceDetailPage() {
             <tr>
               <th>옵션1</th>
               <th>옵션2</th>
-              <th className={detail.price}>가격 (위안)</th>
+              {us ? (
+                <>
+                  <th className={detail.price}>상품가 (달러)</th>
+                  <th className={detail.price}>배송비 (달러, 1개)</th>
+                </>
+              ) : (
+                <th className={detail.price}>가격 (위안)</th>
+              )}
               <th className={own.barcode}>바코드</th>
             </tr>
           </thead>
@@ -202,7 +210,14 @@ export default function PriceDetailPage() {
                   </span>
                 </td>
                 <td>{o.option2 || '-'}</td>
-                <td className={detail.price}>¥{o.priceCny}</td>
+                {us ? (
+                  <>
+                    <td className={detail.price}>{o.priceUsd != null ? `$${o.priceUsd}` : '-'}</td>
+                    <td className={detail.price}>{o.shipUsd != null ? `$${o.shipUsd}` : '-'}</td>
+                  </>
+                ) : (
+                  <td className={detail.price}>¥{o.priceCny}</td>
+                )}
                 <td className={own.barcode}>
                   {barcodes ? (
                     <input

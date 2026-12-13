@@ -10,6 +10,8 @@ export const toResearchSummary = (s) => ({
   optionCount: s.option_count,
   minPriceCny: s.min_price_cny, // 문자열 "39.90" (소수 오차 방지)
   maxPriceCny: s.max_price_cny,
+  minPriceUsd: s.min_price_usd ?? null, // 미국 상품 — 달러 상품가 최저 · 최고 (문자열)
+  maxPriceUsd: s.max_price_usd ?? null,
   coupangMinPrice: s.coupang_min_price,
   coupangUrl: s.coupang_url || '',
   naverMinPrice: s.naver_min_price,
@@ -36,6 +38,8 @@ export const getPriceResearch = async (id) => {
       option1: o.option1,
       option2: o.option2 || '',
       priceCny: o.price_cny, // 문자열 "39.90"
+      priceUsd: o.price_usd ?? null, // 미국 상품 — 달러 상품가 · 한국행 배송비(1개 기준) 문자열
+      shipUsd: o.ship_usd ?? null,
       photoUrl: fileUrl(o.photo_url),
       barcode: o.barcode || '', // 바코드 (GTIN) — 쿠팡 공식 브랜드 등록에 필요
     })),
@@ -74,7 +78,11 @@ export const createPriceResearch = async (r) => {
       options: r.options.map((o) => ({
         option1: o.option1,
         option2: orNull(o.option2),
-        price_cny: String(o.priceCny),
+        // 미국 상품은 달러 가격(+ 한국행 배송비), 그 밖은 위안 가격
+        ...(o.priceUsd ? { price_usd: String(o.priceUsd) } : { price_cny: String(o.priceCny) }),
+        ...(o.priceUsd && o.shipUsd !== '' && o.shipUsd != null
+          ? { ship_usd: String(o.shipUsd) }
+          : {}),
         barcode: orNull(o.barcode),
       })),
     },

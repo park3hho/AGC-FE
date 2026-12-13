@@ -85,7 +85,7 @@ export default function ShopPricingPage() {
         id="shop"
         sub={
           data
-            ? `원가 × 1.1 ÷ (1 − 3.52%) · 100원 올림 · 기본 단위 · 환율 ${data.fx}원 · 운임 별도(주문 확정 때) · 저장 없음`
+            ? `원가 × 1.1 ÷ (1 − 3.52%) · 100원 올림 · 기본 단위 · 환율 위안 ${data.fx}원 · 달러 ${data.usd_fx}원 · 운임 별도(주문 확정 때) · 저장 없음`
             : ''
         }
         action={
@@ -208,7 +208,11 @@ export default function ShopPricingPage() {
                           </span>
                           <span className={styles.num}>
                             {won(x.cost_krw)}
-                            <small>¥{x.cost_cny}</small>
+                            <small>
+                              {x.currency === 'USD'
+                                ? `$${x.price_usd} + 배송 $${x.ship_usd}`
+                                : `¥${x.cost_cny}`}
+                            </small>
                             {x.last_buy &&
                               (x.last_buy.cheaper ? (
                                 <small
@@ -230,7 +234,9 @@ export default function ShopPricingPage() {
                           <span className={styles.num}>{won(x.freight)}</span>
                           <span className={`${styles.num} ${styles.price}`}>
                             {won(x.list_price)}
-                            {x.discount_score != null && <small>할인점수 {x.discount_score}점</small>}
+                            {x.discount_score != null && (
+                              <small>할인점수 {x.discount_score}점</small>
+                            )}
                           </span>
                           <span className={styles.num}>{won(x.price)}</span>
                           <span className={styles.num}>
@@ -250,7 +256,11 @@ export default function ShopPricingPage() {
                                 x.size.source === 'measured' ? styles.dotOk : styles.dotEst
                               }
                             />
-                            {x.size.source === 'measured' ? `실측 ${x.size.count}건` : '예측'}
+                            {x.size.source === 'measured'
+                              ? `실측 ${x.size.count}건`
+                              : x.size.source === 'none'
+                                ? '계산 안 함'
+                                : '예측'}
                           </span>
                         </div>
                       ))}

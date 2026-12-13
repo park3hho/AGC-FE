@@ -11,7 +11,7 @@ import { todayKst } from '@/utils/date'
 import styles from '../Research.module.css'
 import own from './PriceNew.module.css'
 
-const EMPTY_OPTION = { option1: '', option2: '', priceCny: '' }
+const EMPTY_OPTION = { option1: '', option2: '', priceCny: '', priceUsd: '', shipUsd: '' }
 
 // 모바일 탭 글자는 짧게 (한 줄에 들어가게) — 섹션 이름(부르는 법)은 Section name 그대로
 const TABS = [
@@ -58,6 +58,7 @@ export default function PriceNewPage() {
   }, [form.researchedAt])
 
   const product = products.find((p) => p.code === form.productCode)
+  const us = product?.sourceCountry === 'US' // 미국(아마존) 상품 — 위안 대신 달러 · 한국행 배송비(달러)
 
   const set = (key) => (e) => {
     setForm({ ...form, [key]: e.target.value })
@@ -73,10 +74,16 @@ export default function PriceNewPage() {
     e.preventDefault()
     if (!form.productCode) return setError('어떤 제품인지 골라주세요')
     if (!form.researchedAt) return setError('조사일을 알려주세요')
-    if (!form.taobaoUrl.trim()) return setError('구매할 타오바오 링크를 넣어주세요')
+    if (!form.taobaoUrl.trim())
+      return setError(us ? '구매할 아마존 링크를 넣어주세요' : '구매할 타오바오 링크를 넣어주세요')
     if (options.length === 0) return setError('옵션을 하나 이상 넣어주세요')
     if (options.some((o) => !o.option1.trim())) return setError('옵션마다 옵션1을 넣어주세요')
-    if (options.some((o) => !(Number(o.priceCny) > 0)))
+    if (us) {
+      if (options.some((o) => !(Number(o.priceUsd) > 0)))
+        return setError('옵션마다 가격(달러)을 넣어주세요')
+      if (options.some((o) => o.shipUsd.trim() !== '' && !(Number(o.shipUsd) >= 0)))
+        return setError('배송비(달러)는 0 이상 숫자로 넣어주세요')
+    } else if (options.some((o) => !(Number(o.priceCny) > 0)))
       return setError('옵션마다 가격(위안)을 넣어주세요')
 
     const won = (v) => (v.trim() === '' ? null : Number(v.replaceAll(',', '')))
@@ -95,6 +102,8 @@ export default function PriceNewPage() {
           option1: o.option1.trim(),
           option2: o.option2.trim(),
           priceCny: o.priceCny.trim(),
+          priceUsd: us ? o.priceUsd.trim() : '',
+          shipUsd: us ? o.shipUsd.trim() : '',
         })),
       })
       navigate('/research/prices', { replace: true })
@@ -178,7 +187,7 @@ export default function PriceNewPage() {
           </Section>
 
           <Section
-            name="타오바오 링크"
+            name={us ? '구매 링크' : '타오바오 링크'}
             id="taobao"
             title={false}
             fill={fillOf('taobao', false)}
@@ -186,7 +195,7 @@ export default function PriceNewPage() {
           >
             <div className="form-group">
               <label className="form-label" htmlFor="taobaoUrl">
-                구매할 타오바오 링크 (공식몰 위주)
+                {us ? '구매할 아마존 링크' : '구매할 타오바오 링크 (공식몰 위주)'}
               </label>
               <input
                 id="taobaoUrl"
@@ -194,7 +203,7 @@ export default function PriceNewPage() {
                 type="url"
                 value={form.taobaoUrl}
                 onChange={set('taobaoUrl')}
-                placeholder="https://item.taobao.com/..."
+                placeholder={us ? 'https://www.amazon.com/dp/...' : 'https://item.taobao.com/...'}
               />
             </div>
           </Section>
@@ -218,14 +227,21 @@ export default function PriceNewPage() {
               </button>
             }
           >
-            <div className={styles.optionRow}>
+            <div className={`${styles.optionRow} ${us ? own.optionRowUsd : ''}`}>
               <span className={styles.hint}>옵션1</span>
               <span className={styles.hint}>옵션2</span>
-              <span className={styles.hint}>가격 (위안)</span>
+              {us ? (
+                <>
+                  <span className={styles.hint}>상품가 (달러)</span>
+                  <span className={styles.hint}>배송비 (달러, 1개)</span>
+                </>
+              ) : (
+                <span className={styles.hint}>가격 (위안)</span>
+              )}
               <span />
             </div>
             {options.map((o, i) => (
-              <div key={i} className={styles.optionRow}>
+              <div key={i} className={`${styles.optionRow} ${us ? own.optionRowUsd : ''}`}>
                 <input
                   className="form-input"
                   aria-label={`옵션${i + 1} 옵션1`}
@@ -240,14 +256,35 @@ export default function PriceNewPage() {
                   onChange={setOption(i, 'option2')}
                   placeholder="L"
                 />
-                <input
-                  className="form-input"
-                  aria-label={`옵션${i + 1} 가격`}
-                  inputMode="decimal"
-                  value={o.priceCny}
-                  onChange={setOption(i, 'priceCny')}
-                  placeholder="58"
-                />
+                {us ? (
+                  <>
+                    <input
+                      className="form-input"
+                      aria-label={`옵션${i + 1} 상품가 달러`}
+                      inputMode="decimal"
+                      value={o.priceUsd}
+                      onChange={setOption(i, 'priceUsd')}
+                      placeholder="26.5"
+                    />
+                    <input
+                      className="form-input"
+                      aria-label={`옵션${i + 1} 배송비 달러`}
+                      inputMode="decimal"
+                      value={o.shipUsd}
+                      onChange={setOption(i, 'shipUsd')}
+                      placeholder="18.7"
+                    />
+                  </>
+                ) : (
+                  <input
+                    className="form-input"
+                    aria-label={`옵션${i + 1} 가격`}
+                    inputMode="decimal"
+                    value={o.priceCny}
+                    onChange={setOption(i, 'priceCny')}
+                    placeholder="58"
+                  />
+                )}
                 <button
                   type="button"
                   className="btn-ghost btn-md"

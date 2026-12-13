@@ -284,6 +284,18 @@ export default function PricingPage() {
   if (!data || !forms) return null
 
   const { product, survey, fx, options, bundles } = data
+  // 미국(아마존) 상품 — 쿠팡·네이버 가격 책정은 위안 기준이라 아직 지원하지 않는다 (2026-12-13). 안내만
+  if (product.sourceCountry === 'US') {
+    return (
+      <main className="page-flat">
+        <PageHeader title="가격 책정" sub={product.titleKo || product.code} back />
+        <p className="form-error">미국 상품은 쿠팡·네이버 가격 책정 미지원</p>
+        <p>
+          <Link to="/pricing/shop">자사몰 판매가 화면에서 확인</Link>
+        </p>
+      </main>
+    )
+  }
   const platforms = PLATFORMS.filter((p) => saved[p.key])
   // 묶음 줄 — 어느 판매처든 판매가가 있거나 켠 것만 판매 옵션. 나머지 제안은 표 아래에 따로
   const isOn = (b) =>

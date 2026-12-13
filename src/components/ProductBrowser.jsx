@@ -219,7 +219,13 @@ export default function ProductBrowser({
                     <td className={styles.r}>
                       {p.latestSurvey ? `${p.latestSurvey.optionCount}종류` : '-'}
                     </td>
-                    <td className={styles.r}>{formatCny(p.latestSurvey?.minPriceCny)}</td>
+                    <td className={styles.r}>
+                      {p.sourceCountry === 'US'
+                        ? p.latestSurvey?.minPriceUsd
+                          ? `$${p.latestSurvey.minPriceUsd}`
+                          : '-'
+                        : formatCny(p.latestSurvey?.minPriceCny)}
+                    </td>
                     <td>{badge(p)}</td>
                     <td className={styles.date}>{p.addedAt}</td>
                   </tr>
@@ -238,7 +244,9 @@ export default function ProductBrowser({
                   sub={[
                     p.code,
                     p.latestSurvey && `옵션 ${p.latestSurvey.optionCount}`,
-                    p.latestSurvey?.minPriceCny && `${formatCny(p.latestSurvey.minPriceCny)}~`,
+                    p.sourceCountry === 'US'
+                      ? p.latestSurvey?.minPriceUsd && `$${p.latestSurvey.minPriceUsd}~`
+                      : p.latestSurvey?.minPriceCny && `${formatCny(p.latestSurvey.minPriceCny)}~`,
                   ]
                     .filter(Boolean)
                     .join(' · ')}

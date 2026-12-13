@@ -64,6 +64,7 @@ export const getPricing = async (productId) => {
       titleCn: p.title_cn || '',
       titleKo: p.title_ko || '',
       photoUrl: fileUrl(p.photo_url),
+      sourceCountry: p.source_country || 'CN', // 미국(US) 상품은 쿠팡·네이버 미지원
     },
     survey: data.survey
       ? { id: data.survey.id, code: data.survey.code, surveyDate: data.survey.survey_date }

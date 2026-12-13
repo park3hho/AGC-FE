@@ -43,16 +43,21 @@ const toProduct = (p) => ({
         surveyDate: p.latest_survey.survey_date,
         optionCount: p.latest_survey.option_count,
         minPriceCny: p.latest_survey.min_price_cny, // 문자열 "39.90" · 옵션이 없으면 null
+        minPriceUsd: p.latest_survey.min_price_usd ?? null, // 미국 상품 — 달러 최저가
       }
     : null,
   pricedPlatforms: p.priced_platforms || [], // 판매가를 저장한 판매처 키
   bundleUnpriced: p.bundle_unpriced || 0, // 채택한 묶음 중 판매가가 빈 칸 수 (판매처 × 묶음)
   shippingUnknown: p.shipping_unknown || 0, // 최근 조사에서 용량을 못 읽어 배송비를 모르는 옵션 수
-  pricingStatus: pricingStatusOf(
-    p.priced_platforms || [],
-    !!p.latest_survey || p.survey_count > 0,
-    p.shipping_unknown || 0,
-  ),
+  // 미국 상품은 쿠팡·네이버 가격 책정 미지원 (자사몰 판매가 화면에서만, 2026-12-13)
+  pricingStatus:
+    p.source_country === 'US'
+      ? 'unsupported'
+      : pricingStatusOf(
+          p.priced_platforms || [],
+          !!p.latest_survey || p.survey_count > 0,
+          p.shipping_unknown || 0,
+        ),
 })
 
 // 제품 전부 (BE 는 100개씩 → 페이지를 다 받아 합친다)
