@@ -195,7 +195,11 @@ const DetailTemplate = forwardRef(function DetailTemplate(
   const notes = (flavors.notes || []).filter(has)
   const gallery = flavors.gallery || {}
   const galleryItems = (gallery.items || []).filter((g) => has(g.photo_url))
-  const notice = (common?.notice || []).filter((n) => has(n.title) || has(n.body))
+  // S6 — 페이지별 안내(content.notice, 중국 밖 상품)가 있으면 공통 안내 대신 쓴다 (2026-12-14 미국 상품)
+  const own = content?.notice && (content.notice.items || []).some((n) => has(n.title) || has(n.body))
+  const noticeTitle = own ? content.notice.title : common?.notice_title
+  const notice = ((own ? content.notice.items : common?.notice) || []).filter((n) => has(n.title) || has(n.body))
+  const requestTitle = (own && content.notice.request_title) || '찾는 중국 음료·간식이 있나요?'
 
   return (
     <div className="dp" ref={ref}>
@@ -413,7 +417,7 @@ const DetailTemplate = forwardRef(function DetailTemplate(
       <div className="dp-s6">
         <div className="dp-label">NOTICE</div>
         <h2>
-          <RichText text={common?.notice_title} />
+          <RichText text={noticeTitle} />
         </h2>
         {notice.length > 0 && (
           <ul>
@@ -434,7 +438,7 @@ const DetailTemplate = forwardRef(function DetailTemplate(
       {SHOW_REQUEST && (
         <div className="dp-rq">
           <div className="dp-label">REQUEST</div>
-          <h2>찾는 중국 음료·간식이 있나요?</h2>
+          <h2>{requestTitle}</h2>
           <p className="dp-rq-p">
             현지에서 마셔 본 그 제품, 아직 이도식품에 없다면 알려 주세요.
             <br />
