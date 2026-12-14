@@ -138,7 +138,10 @@ function MarketMark({
   market, // 'naver' | 'coupang'
 }) {
   return (
-    <span className={`${styles.mark} ${styles[market]}`} title={MARKETS[market].label}>
+    <span
+      className={`${styles.mark} ${styles[market === '11st' ? 'm11st' : market]}`}
+      title={MARKETS[market].label}
+    >
       {MARKETS[market].short}
     </span>
   )

@@ -176,7 +176,7 @@ const toDetail = (data) => ({
     : null,
 })
 
-export const collectOrders = async (markets = ['naver', 'coupang', 'shop']) => {
+export const collectOrders = async (markets = ['naver', 'coupang', 'shop', '11st']) => {
   const data = await request('/orders/collect', {
     method: 'POST',
     body: { markets },

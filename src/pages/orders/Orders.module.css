@@ -32,6 +32,11 @@
   background: var(--color-text, #191f28);
 }
 
+/* 11번가 (2026-12-15) — 브랜드 빨강, 토큰 없으면 위험색 */
+.m11st {
+  background: var(--color-11st, var(--color-danger));
+}
+
 /* 목록 | 상세 */
 .split {
   grid-template-columns: minmax(0, 1.5fr) minmax(380px, 1fr);
@@ -1437,6 +1442,10 @@
   background: var(--color-primary);
 }
 
+.mk_11st {
+  background: var(--color-11st, var(--color-danger));
+}
+
 .codeCol {
   display: flex;
   flex-direction: column;
@@ -1664,4 +1673,3 @@ small.ad_warning {
 .rowM .rowState small {
   display: inline;
 }
-
