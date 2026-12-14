@@ -29,7 +29,7 @@ export const EXPORT_MAX_UPLOAD_BYTES = 45 * MB // 한 판매처 조각 합계 (B
 
 // 상태 — none 은 상세페이지가 아직 없는 제품 (목록 필터용, BE 에 저장되는 값 아님)
 export const DETAIL_STATUS = {
-  none: { label: '없음', tone: 'neutral' },
+  none: { label: '상세페이지 없음', tone: 'warning' },
   draft: { label: '초안', tone: 'neutral' },
   review: { label: '검수 대기', tone: 'warning' },
   approved: { label: '승인', tone: 'success' },
@@ -39,7 +39,7 @@ export const DETAIL_STATUS = {
 // 목록 필터 — 첫 항목은 '전체' (DESIGN.md §4.4)
 export const DETAIL_STATUS_FILTERS = [
   { key: 'all', label: '상세페이지: 전체' },
-  { key: 'none', label: '없음' },
+  { key: 'none', label: '상세페이지 없음' },
   { key: 'draft', label: '초안' },
   { key: 'review', label: '검수 대기' },
   { key: 'changes', label: '수정 필요' },
