@@ -102,7 +102,7 @@ export default function DesignListPage() {
         }}
         sub={
           data
-            ? `상세페이지 — 검수 대기 ${counts.review || 0} · 승인 ${counts.approved || 0} · 없음 ${counts.none || 0}`
+            ? `상세페이지 — 검수 대기 ${counts.review || 0} · 승인 ${counts.approved || 0} · 상세페이지 없음 ${counts.none || 0}`
             : '상세페이지를 만들고 사람이 한 번 확인해요'
         }
       />
@@ -142,7 +142,7 @@ export default function DesignListPage() {
       <Section
         name="제품 목록"
         id="list"
-        sub={data && `가격 책정 완료 ${filtered.length}개`}
+        sub={data && `디자인 대상 ${filtered.length}개`}
         flush
         fill
         bodyRef={listRef}
