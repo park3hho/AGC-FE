@@ -10,7 +10,6 @@ import HoverInfo from '@/components/common/HoverInfo'
 import PageHeader from '@/components/common/PageHeader'
 import Section from '@/components/common/Section'
 import SectionTabs, { useSectionTabs } from '@/components/common/SectionTabs'
-import OverseasPricingView from './OverseasPricingView'
 import BottomSheet from '@/components/common/BottomSheet'
 import {
   BULK_MODES,
@@ -287,7 +286,7 @@ export default function PricingPage() {
   const { product, survey, fx, options, bundles } = data
   // 미국(아마존) 상품 — 쿠팡·네이버 가격 책정은 위안 기준이라 미지원 (2026-12-13).
   //   대신 달러 상품가 · 배송비 · 원가 · 자사몰 판매가 · 한국 참고가 확인 화면 (국가별 분리)
-  if (product.sourceCountry === 'US') return <OverseasPricingView product={product} survey={survey} />
+  // 2026-12-14: 미국 상품도 쿠팡·네이버 판매 — 일반 가격 책정 화면 사용 (원가는 BE 가 달러 → 위안 환산, 운임 0). 달러 확인은 /pricing/shop
   const platforms = PLATFORMS.filter((p) => saved[p.key])
   // 묶음 줄 — 어느 판매처든 판매가가 있거나 켠 것만 판매 옵션. 나머지 제안은 표 아래에 따로
   const isOn = (b) =>
