@@ -43,7 +43,7 @@ import {
   CN_STATUS,
   AUTO_SHIP_LABELS,
   COLLECT_LABELS,
-  manualNote,
+  marketNote,
   MARKET_STATUS,
   MARKETS,
   KIND_STEP,
@@ -728,8 +728,8 @@ function MobileOrderDetail({
           <span>
             {next.key === 'pccc' && o.pcccMessage ? `UNI-PASS: ${o.pcccMessage}. ` : ''}
             {NEXT_DESC[next.key]}
-            {['confirm', 'tracking'].includes(next.key) && manualNote(o.market)
-              ? ` ${manualNote(o.market)}.`
+            {['confirm', 'tracking'].includes(next.key) && marketNote(o.market)
+              ? ` ${marketNote(o.market)}.`
               : ''}
           </span>
         </div>
@@ -1330,7 +1330,7 @@ export default function OrderReceivePage() {
         sub={[
           `${COLLECT_LABELS} ${pollMinutes}분마다 자동 수집`,
           '통관부호 바로 검증',
-          ...Object.keys(MARKETS).map(manualNote),
+          ...Object.keys(MARKETS).map(marketNote),
         ]
           .filter(Boolean)
           .join(' · ')}

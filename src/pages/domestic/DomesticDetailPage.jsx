@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 
 import { deleteDomestic, getDomestic, refreshDomestic, updateDomestic } from '@/api/domestic'
+import { sendInvoice11st } from '@/api/order'
 import PageHeader from '@/components/common/PageHeader'
 import Section from '@/components/common/Section'
-import { DOMESTIC_STATUS, KR_COURIERS, MARKETS } from '@/constants/orderConst'
+import { DOMESTIC_STATUS, KR_COURIERS, MARKETS, ST_COURIERS } from '@/constants/orderConst'
 import { useMobile } from '@/hooks/useMobile'
 import styles from './Domestic.module.css'
 
@@ -71,6 +72,20 @@ export default function DomesticDetailPage() {
     )
   }
   const refresh = () => run('refresh', async () => load(await refreshDomestic(id)))
+  // 11번가 발송처리 수동 예비 — 평소엔 2시간 점검이 invoice-11st 로 보냄 (2026-12-15)
+  const sendSt = () => {
+    if (
+      !window.confirm(
+        `11번가에 ${KR_COURIERS[d.courier] || d.courier} ${d.trackingNo} 송장을 보낼까요? 고객 화면이 배송 중으로 바뀌어요`,
+      )
+    )
+      return
+    run('invoice', async () => {
+      await sendInvoice11st(d.order.id, d.courier, d.trackingNo)
+      load(await getDomestic(id))
+    })
+  }
+  const stCanSend = d && ST_COURIERS.includes(d.courier) && !!d.trackingNo
   const remove = () => {
     if (
       !window.confirm(
@@ -162,6 +177,26 @@ export default function DomesticDetailPage() {
                       </>
                     ) : d.marketTrackingNo ? (
                       <b className={styles.warn}>마켓엔 다른 송장 {d.marketTrackingNo}</b>
+                    ) : d.order.market === '11st' ? (
+                      <>
+                        <b className={styles.warn}>안 됨 · 2시간 점검이 자동 발송처리</b>{' '}
+                        {stCanSend ? (
+                          <button
+                            type="button"
+                            className="btn-secondary btn-sm"
+                            onClick={sendSt}
+                            disabled={!!busy}
+                          >
+                            {busy === 'invoice' ? '보내는 중…' : '11번가에 발송처리 보내기'}
+                          </button>
+                        ) : (
+                          <small>
+                            {d.courier === 'TODAY'
+                              ? '투데이는 11번가 코드 미확인 · 국내 이력의 실제 택배사 송장으로 보냄'
+                              : '택배사·송장 입력 뒤 보내기 가능'}
+                          </small>
+                        )}
+                      </>
                     ) : (
                       <b className={styles.warn}>안 됨 — 마켓에 아직 송장이 없어요</b>
                     )}

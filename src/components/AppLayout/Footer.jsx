@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 
 import { getCollectStatus, ORDERS_COLLECTED_EVENT } from '@/api/order'
 import { FEATURE, hasFeature } from '@/constants/permissions'
-import { COLLECT_MARKETS, MARKETS, manualNote } from '@/constants/orderConst'
+import { COLLECT_MARKETS, MARKETS, marketNote } from '@/constants/orderConst'
 import { useAuth } from '@/hooks/useAuth'
 import styles from './AppLayout.module.css'
 
@@ -19,7 +19,7 @@ function MarketRun({
   run, // object | null: 마지막 수집
 }) {
   if (!run) return <span className={styles.footWeak}>{MARKETS[market].label} 아직 안 가져옴</span>
-  const note = manualNote(market) // 11번가 — 수집만 (발주확인·발송처리 준비 중)
+  const note = marketNote(market) // 11번가 — 자동 처리 확정 전 안내
   const when = `${kstShort(run.finishedAt || run.startedAt)} ${run.trigger === 'poller' ? '자동' : '수동'}`
   if (run.ok === false) {
     return (

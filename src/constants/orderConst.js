@@ -4,24 +4,33 @@ export const MARKETS = {
   naver: { label: '네이버', short: 'N' },
   coupang: { label: '쿠팡', short: 'C' },
   shop: { label: '자사몰', short: 'S' }, // eidofood.com (2026-10-29) — 발주확인 = 고객 즉시 취소 막힘, 배송 완료는 사람이 표시
-  // 2026-12-15 — 주문 수집 읽기 전용부터 (발주확인 · 송장은 첫 실주문 확인 뒤).
-  //   autoSync: false = 30분 점검의 자동 발주확인 · 발송처리 대상 아님. BE ELEVENST_WRITE=1 로 켜면 이 값을 지운다
-  '11st': { label: '11번가', short: '11', autoSync: false },
+  // 2026-12-15 — 주문 수집 · 발주확인 · 발송처리 자동 (BE ELEVENST_ORDER_WRITE 기본 켬, a4bcce9).
+  //   note = 아직 확정 전인 점 (첫 실주문에서 응답 칸이 어긋나면 BE 가 발주확인을 멈추고 알림). 확정되면 note 를 지운다
+  '11st': { label: '11번가', short: '11', note: '첫 실주문에서 응답 칸 검증 뒤 확정' },
 }
 
 // 주문 수집 표시 순서 (아래 바 · 주문 접수 안내, 2026-12-15 사용자: 11번가도 5분마다 수집 표시)
 export const COLLECT_MARKETS = ['coupang', 'naver', 'shop', '11st']
 export const COLLECT_LABELS = COLLECT_MARKETS.map((k) => MARKETS[k].label).join('·')
-// 30분 점검이 발주확인 · 발송처리를 자동으로 하는 마켓 (자사몰은 마켓 발송처리 없음)
-export const AUTO_SHIP_LABELS = ['coupang', 'naver']
-  .filter((k) => MARKETS[k].autoSync !== false)
-  .map((k) => MARKETS[k].label)
-  .join('·')
-// 자동 처리가 아직 없는 마켓 안내 (명사형)
-export const manualNote = (market) =>
-  MARKETS[market]?.autoSync === false
-    ? `${MARKETS[market].label}는 수집만 · 발주확인·발송처리 자동화 준비 중 (판매자 센터에서 직접 처리)`
-    : ''
+// 점검이 발주확인 · 발송처리를 자동으로 하는 마켓 (자사몰은 마켓 발송처리 없음).
+//   autoSync: false 를 넣으면 그 마켓은 자동 안내에서 빠지고 marketNote 가 '수집만'으로 바뀐다
+export const AUTO_SHIP_MARKETS = ['coupang', 'naver', '11st'].filter(
+  (k) => MARKETS[k].autoSync !== false,
+)
+export const AUTO_SHIP_LABELS = AUTO_SHIP_MARKETS.map((k) => MARKETS[k].label).join('·')
+// 마켓별 자동 처리 안내 (명사형) — 확정 전 · 꺼진 마켓만 문구, 나머지는 ''
+export const marketNote = (market) => {
+  const m = MARKETS[market]
+  if (!m) return ''
+  if (m.autoSync === false)
+    return `${m.label}는 수집만 · 발주확인·발송처리는 판매자 센터에서 직접 처리`
+  if (m.note) return `${m.label} 발주확인·발송처리 자동 (${m.note})`
+  return ''
+}
+
+// 11번가 택배사 코드가 있는 국내 택배 (BE core/shipping_config COURIERS codes['11번가'] 와 같게, 2026-12-15)
+//   투데이(TODAY)는 코드 미확인 — 보내지 않고 국내 이력의 실제 택배사 송장으로 보냄 (플레이북 7절)
+export const ST_COURIERS = ['CJGLS', 'HANJIN', 'LOTTE', 'EPOST', 'KGB']
 
 export const PCCC_STATUS = {
   ok: { label: '통관부호 일치', short: '일치', tone: 'success' },

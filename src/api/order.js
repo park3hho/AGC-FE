@@ -220,6 +220,15 @@ export const confirmOrder = async (id) => {
   return { ...toDetail(data), already: !!data.already }
 }
 
+// 11번가 발송처리 — 국내 택배 송장을 11번가에 보낸다 (2026-12-15, 평소엔 2시간 점검이 보냄 · 여기는 수동 예비).
+//   courier = KR_COURIERS 키 (투데이는 11번가 코드 미확인이라 안 됨). 같은 배송번호 주문은 BE 가 함께 처리
+export const sendInvoice11st = (id, courier, trackingNo) =>
+  request(`/orders/${id}/invoice-11st`, {
+    method: 'POST',
+    body: { courier, tracking_no: trackingNo },
+    errorMsg: '11번가 발송처리를 보내지 못했어요',
+  })
+
 // 자사몰 주문 배송 완료 표시 — 국내 송장 있는 집운 기록이 있어야. 고객 화면이 배송 완료로 바뀐다
 export const markDelivered = async (id) => {
   const data = await request(`/orders/${id}/delivered`, {
