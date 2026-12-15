@@ -22,11 +22,14 @@ const MOBILE_TABS = [
   { id: 'amazon', name: '아마존' },
 ]
 
-const usdText = (v) => (v == null || v === '' ? '-' : `$${Number(v).toFixed(2).replace(/\.00$/, '')}`)
+const usdText = (v) =>
+  v == null || v === '' ? '-' : `$${Number(v).toFixed(2).replace(/\.00$/, '')}`
 const mdText = (d) => (d ? `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}` : '-')
 const toAmazonForm = (r) => ({
   baseUsd: r.baseUsd ?? '',
   dutyFreeUsd: r.dutyFreeUsd ?? '',
+  estItemBaseUsd: r.estItemBaseUsd ?? '',
+  estPerLbUsd: r.estPerLbUsd ?? '',
   measuredOn: r.measuredOn || '',
   evidence: r.evidence || '',
 })
@@ -40,7 +43,9 @@ function AmazonRule({ rule, onSaved }) {
   const bad =
     form &&
     (!(Number(form.baseUsd) >= 0 && Number(form.baseUsd) <= 100) ||
-      !(Number(form.dutyFreeUsd) >= 0 && Number(form.dutyFreeUsd) <= 10000))
+      !(Number(form.dutyFreeUsd) >= 0 && Number(form.dutyFreeUsd) <= 10000) ||
+      !(Number(form.estItemBaseUsd) >= 0 && Number(form.estItemBaseUsd) <= 100) ||
+      !(Number(form.estPerLbUsd) >= 0 && Number(form.estPerLbUsd) <= 100))
   const save = async (e) => {
     e.preventDefault()
     setBusy(true)
@@ -70,6 +75,12 @@ function AmazonRule({ rule, onSaved }) {
             주문당 기본료 <strong>{usdText(rule.baseUsd)}</strong> · 개당 운임 = 1개 주문 배송비 −
             기본료 · 면세 한도 {usdText(rule.dutyFreeUsd)} · 실측 {mdText(rule.measuredOn)}
           </div>
+          {rule.estItemBaseUsd != null && (
+            <div className={styles.hint}>
+              배송비 없을 때 추정: 개당 운임 = {usdText(rule.estItemBaseUsd)} + 파운드당{' '}
+              {usdText(rule.estPerLbUsd)} × 무게(lb)
+            </div>
+          )}
           {rule.formula && <div className={styles.hint}>{rule.formula}</div>}
           {rule.evidence && (
             <details className={styles.guide}>
@@ -98,6 +109,24 @@ function AmazonRule({ rule, onSaved }) {
               inputMode="decimal"
               value={form.dutyFreeUsd}
               onChange={set('dutyFreeUsd')}
+            />
+          </label>
+          <label className={styles.formulaRow}>
+            <span className={styles.formulaKey}>추정 기본 ($)</span>
+            <input
+              className="form-input"
+              inputMode="decimal"
+              value={form.estItemBaseUsd}
+              onChange={set('estItemBaseUsd')}
+            />
+          </label>
+          <label className={styles.formulaRow}>
+            <span className={styles.formulaKey}>추정 파운드당 ($)</span>
+            <input
+              className="form-input"
+              inputMode="decimal"
+              value={form.estPerLbUsd}
+              onChange={set('estPerLbUsd')}
             />
           </label>
           <label className={styles.formulaRow}>

@@ -84,10 +84,19 @@ const optionName = (o) =>
       : o.option1
 const YMD = (date) => (date ? date.slice(2).replace(/-/g, '') : '') // '2026-10-24' → '261024'
 // 미국(아마존) 옵션 줄 설명 — 'N개 세트 · 운임 $x' (option2 는 세트 총 단위 표기, 2026-12-16)
+// 개당 운임이 무게 추정값이면 색 점 + '추정' (배송비 모를 때, 설정 › 배송의 추정식)
+const usEstMark = (o) =>
+  o.currency === 'USD' && o.itemShipSrc === 'estimate' ? (
+    <span style={{ color: 'var(--color-warning)' }} title="배송비를 몰라 무게로 추정한 개당 운임">
+      {' '}
+      ● 추정
+    </span>
+  ) : null
 const usSetNote = (o) => {
   if (o.currency !== 'USD' || !o.setQty) return ''
   return [
     `${o.setQty}개 세트`,
+    o.itemShipUsd != null && `개당 운임 $${o.itemShipUsd}`,
     o.setFreightUsd != null && `운임 $${o.setFreightUsd}`,
     o.amazonOption2 && `아마존 1개 ${o.amazonOption2}`,
     o.usOverDutyFree && '면세 한도 초과',
@@ -729,7 +738,12 @@ export default function PricingPage() {
                     {bundled ? o.marketOption1 : o.option1}{' '}
                     <span className={styles.weak}>{bundled ? o.marketOption2 : o.option2}</span>
                   </b>
-                  {usSetNote(o) && <span className={styles.bundleNote}>{usSetNote(o)}</span>}
+                  {usSetNote(o) && (
+                    <span className={styles.bundleNote}>
+                      {usSetNote(o)}
+                      {usEstMark(o)}
+                    </span>
+                  )}
                   <span className={styles.weak}>원가 {cost == null ? '-' : formatWon(cost)}</span>
                 </div>
                 {bundled && (
@@ -997,6 +1011,7 @@ export default function PricingPage() {
                             title="아마존 운임 = 주문당 기본료 + 수량 × 개당 운임 (설정 › 배송)"
                           >
                             {usSetNote(o)}
+                            {usEstMark(o)}
                           </span>
                         )}
                         {bundled && (

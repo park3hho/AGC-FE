@@ -79,6 +79,9 @@ const toAmazonRule = (r) => ({
   name: r.name || '',
   baseUsd: r.base_usd, // 문자열 "6.30"
   dutyFreeUsd: r.duty_free_usd ?? null, // 문자열 "200.00"
+  // 배송비를 모를 때 개당 운임 추정 = 기본 + 파운드당 × 무게(lb) (BE 8a54d77)
+  estItemBaseUsd: r.est_item_base_usd ?? null, // "2.46"
+  estPerLbUsd: r.est_per_lb_usd ?? null, // "1.10"
   measuredOn: r.measured_on || '', // "2026-12-15"
   evidence: r.evidence || '',
   formula: r.formula || '',
@@ -97,6 +100,8 @@ export const updateAmazonRule = async (f) => {
   const body = {}
   if (f.baseUsd !== undefined) body.base_usd = String(f.baseUsd)
   if (f.dutyFreeUsd !== undefined) body.duty_free_usd = String(f.dutyFreeUsd)
+  if (f.estItemBaseUsd !== undefined) body.est_item_base_usd = String(f.estItemBaseUsd)
+  if (f.estPerLbUsd !== undefined) body.est_per_lb_usd = String(f.estPerLbUsd)
   if (f.measuredOn !== undefined) body.measured_on = f.measuredOn || null
   if (f.evidence !== undefined) body.evidence = f.evidence
   return toAmazonRule(

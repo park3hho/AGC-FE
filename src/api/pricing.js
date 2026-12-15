@@ -129,6 +129,8 @@ const toCostFields = (o) => ({
   setQty: o.set_qty ?? null,
   setFreightUsd: o.set_freight_usd ?? null,
   amazonOption2: o.amazon_option2 || '',
+  itemShipUsd: o.item_ship_usd ?? null, // 개당 운임 $ (BE 8a54d77)
+  itemShipSrc: o.item_ship_src || '', // 'amazon' | 'estimate' | 'manual'
   usOverDutyFree: o.currency === 'USD' && !!o.over_duty_free,
 })
 
