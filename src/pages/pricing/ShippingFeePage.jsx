@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
-import { getShippingRule } from '@/api/shipping'
+import { getAmazonRule, getShippingRule, updateAmazonRule } from '@/api/shipping'
 import PageHeader from '@/components/common/PageHeader'
 import Pager from '@/components/common/Pager'
 import Section from '@/components/common/Section'
@@ -19,7 +19,123 @@ const MOBILE_TABS = [
   { id: 'rule', name: '요금 규칙' },
   { id: 'estimate', name: '운임 예측' },
   { id: 'guide', name: '공식 기준' },
+  { id: 'amazon', name: '아마존' },
 ]
+
+const usdText = (v) => (v == null || v === '' ? '-' : `$${Number(v).toFixed(2)}`)
+const mdText = (d) => (d ? `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}` : '-')
+const toAmazonForm = (r) => ({
+  baseUsd: r.baseUsd ?? '',
+  dutyFreeUsd: r.dutyFreeUsd ?? '',
+  measuredOn: r.measuredOn || '',
+  evidence: r.evidence || '',
+})
+
+// 아마존 글로벌(미국 → 한국) 운임 규칙 — 보기 · 고치기 (BE overseas_ship_rule amazon_us_kr, 2026-12-16)
+function AmazonRule({ rule, onSaved }) {
+  const [form, setForm] = useState(null) // null = 보기
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
+  const bad =
+    form &&
+    (!(Number(form.baseUsd) >= 0 && Number(form.baseUsd) <= 100) ||
+      !(Number(form.dutyFreeUsd) >= 0 && Number(form.dutyFreeUsd) <= 10000))
+  const save = async (e) => {
+    e.preventDefault()
+    setBusy(true)
+    setErr('')
+    try {
+      onSaved(await updateAmazonRule(form))
+      setForm(null)
+    } catch (x) {
+      setErr(x.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className={styles.rule}>
+      <div className={styles.ruleTitle}>
+        {rule.name || '아마존 글로벌 (미국 → 한국)'}{' '}
+        {!form && (
+          <button type="button" className="btn-text" onClick={() => setForm(toAmazonForm(rule))}>
+            고치기
+          </button>
+        )}
+      </div>
+      {!form ? (
+        <>
+          <div className={styles.hint}>
+            주문당 기본료 <strong>{usdText(rule.baseUsd)}</strong> · 개당 운임 = 1개 주문 배송비 −
+            기본료 · 면세 한도 {usdText(rule.dutyFreeUsd)} · 실측 {mdText(rule.measuredOn)}
+          </div>
+          {rule.formula && <div className={styles.hint}>{rule.formula}</div>}
+          {rule.evidence && (
+            <details className={styles.guide}>
+              <summary className={styles.hint}>근거</summary>
+              <div className={styles.hint} style={{ whiteSpace: 'pre-wrap' }}>
+                {rule.evidence}
+              </div>
+            </details>
+          )}
+        </>
+      ) : (
+        <form onSubmit={save} className={styles.formula}>
+          <label className={styles.formulaRow}>
+            <span className={styles.formulaKey}>주문당 기본료 ($)</span>
+            <input
+              className="form-input"
+              inputMode="decimal"
+              value={form.baseUsd}
+              onChange={set('baseUsd')}
+            />
+          </label>
+          <label className={styles.formulaRow}>
+            <span className={styles.formulaKey}>면세 한도 ($)</span>
+            <input
+              className="form-input"
+              inputMode="decimal"
+              value={form.dutyFreeUsd}
+              onChange={set('dutyFreeUsd')}
+            />
+          </label>
+          <label className={styles.formulaRow}>
+            <span className={styles.formulaKey}>실측일</span>
+            <input
+              className="form-input"
+              type="date"
+              value={form.measuredOn}
+              onChange={set('measuredOn')}
+            />
+          </label>
+          <label className={styles.formulaRow}>
+            <span className={styles.formulaKey}>근거</span>
+            <textarea
+              className="form-input"
+              rows={4}
+              maxLength={4000}
+              value={form.evidence}
+              onChange={set('evidence')}
+            />
+          </label>
+          <div className={styles.hint}>
+            저장해도 판매가는 바로 안 바뀜 · 다음 가격 재책정 때 반영
+          </div>
+          {err && <p className="form-error">{err}</p>}
+          <div>
+            <button className="btn-primary btn-sm" type="submit" disabled={busy || bad}>
+              {busy ? '저장 중…' : '저장'}
+            </button>{' '}
+            <button type="button" className="btn-ghost btn-sm" onClick={() => setForm(null)}>
+              취소
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
+  )
+}
 
 // 집운 운임 수식 (2026-11-27 사용자: 타오바오 공식 기준 · 글 대신 수식 · 명사형)
 // 공식: 韩国集运海运-经济型运费报价 (world.taobao.com rule-guide, 11-27 확인) · AGC 예측: BE services/pricing/jiyun_estimate.py
@@ -29,7 +145,10 @@ const ESTIMATE_STEPS = [
   { k: '[공식] 합포장', f: 'W = Σ 소포 Wᵢ' },
   { k: '[공식] 청구 kg (≤30kg)', f: 'W ≤ 1 → 1 · W > 1 → 1 + ⌈(W − 1) ÷ 0.5⌉ × 0.5' },
   { k: '[공식] 운임 (≤30kg)', f: 'F = F₁ + (청구 kg − 1) ÷ 0.5 × ¥2 · F₁ = 식품 ¥33 / 일반 ¥21.5' },
-  { k: '[공식] 운임 (30~200kg)', f: '⌈W⌉ × ¥5 (≤100) · ¥19 (≤150) · ¥20 (≤200) + 대형 작업비 · 일반 화물' },
+  {
+    k: '[공식] 운임 (30~200kg)',
+    f: '⌈W⌉ × ¥5 (≤100) · ¥19 (≤150) · ¥20 (≤200) + 대형 작업비 · 일반 화물',
+  },
   { k: '[AGC] 실제 무게', f: 'Wᵢ = 실측 중앙값 → 없으면 V × k + 0.5kg (음료 k ≈ 1.03)' },
   { k: '[AGC] 과자 부피', f: 'max(실측 상자 중앙값, V × 4.1) · 옵션에 상자 cm 있으면 그 값' },
   { k: '[AGC] 여유', f: 'W × 1.01' },
@@ -44,6 +163,7 @@ const ESTIMATE_STEPS = [
 export default function ShippingFeePage() {
   const [data, setData] = useState(null) // { fx, rule, brackets }
   const [error, setError] = useState('')
+  const [amazon, setAmazon] = useState(null) // 아마존 운임 규칙 (못 불러오면 구역만 숨김)
   const [page, setPage] = useState(1)
   const tableRef = useRef(null)
   const pageSize = useFitRows(tableRef, { fallback: 45 })
@@ -53,6 +173,9 @@ export default function ShippingFeePage() {
     getShippingRule()
       .then(setData)
       .catch((err) => setError(err.message))
+    getAmazonRule()
+      .then(setAmazon)
+      .catch(() => setAmazon(null))
   }, [])
 
   if (error) {
@@ -121,6 +244,13 @@ export default function ShippingFeePage() {
         </div>
       </Section>
 
+      {/* 아마존 글로벌 (미국 → 한국) 운임 규칙 — 집운 요금 규칙 옆 (2026-12-16) */}
+      {amazon && (
+        <Section name="아마존 운임" id="amazon" title={false} plain className={tabs.hide('amazon')}>
+          <AmazonRule rule={amazon} onSaved={setAmazon} />
+        </Section>
+      )}
+
       {/* 집운 운임 예측 수식 — 실측 우선, 없으면 예측 (2026-11-26) */}
       <Section name="운임 예측" id="estimate" title={false} plain className={tabs.hide('estimate')}>
         <details className={`${styles.rule} ${styles.guide}`}>
@@ -136,8 +266,8 @@ export default function ShippingFeePage() {
             ))}
           </div>
           <div className={styles.hint}>
-            대조 11-27 · 실제 집운 60건(예외 3건 제외) · 실측 37건 전부 일치 · 평균 오차 ¥1.27
-            (예전 ¥5.03) · 집운 결제마다 실측 누적
+            대조 11-27 · 실제 집운 60건(예외 3건 제외) · 실측 37건 전부 일치 · 평균 오차 ¥1.27 (예전
+            ¥5.03) · 집운 결제마다 실측 누적
           </div>
         </details>
       </Section>

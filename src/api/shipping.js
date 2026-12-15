@@ -71,3 +71,39 @@ export const getShippingRule = async () => {
     })),
   }
 }
+
+// 아마존 글로벌(미국 → 한국) 운임 규칙 — 설정 › 배송 (BE 26a3363, 2026-12-16). 권한 RESEARCH
+//   운임 = 주문당 기본료 + 수량 × (1개 주문 배송비 − 기본료). 값을 고쳐도 가격은 다음 재책정 때 반영
+const toAmazonRule = (r) => ({
+  key: r.key,
+  name: r.name || '',
+  baseUsd: r.base_usd, // 문자열 "6.30"
+  dutyFreeUsd: r.duty_free_usd ?? null, // 문자열 "200.00"
+  measuredOn: r.measured_on || '', // "2026-12-15"
+  evidence: r.evidence || '',
+  formula: r.formula || '',
+  updatedAt: r.updated_at,
+})
+
+export const getAmazonRule = async () =>
+  toAmazonRule(
+    await request('/shipping-fees/amazon-rule', {
+      errorMsg: '아마존 운임 규칙을 불러오지 못했어요',
+    }),
+  )
+
+// 보낸 칸만 바뀜 — { baseUsd, dutyFreeUsd, measuredOn, evidence }
+export const updateAmazonRule = async (f) => {
+  const body = {}
+  if (f.baseUsd !== undefined) body.base_usd = String(f.baseUsd)
+  if (f.dutyFreeUsd !== undefined) body.duty_free_usd = String(f.dutyFreeUsd)
+  if (f.measuredOn !== undefined) body.measured_on = f.measuredOn || null
+  if (f.evidence !== undefined) body.evidence = f.evidence
+  return toAmazonRule(
+    await request('/shipping-fees/amazon-rule', {
+      method: 'PUT',
+      body,
+      errorMsg: '아마존 운임 규칙을 저장하지 못했어요',
+    }),
+  )
+}

@@ -124,6 +124,12 @@ export const dropBundle = (productId, optionId, bundleQty) =>
 const toCostFields = (o) => ({
   costKrw: o.cost_krw ?? null,
   suggestedPrices: o.suggested_prices || {},
+  // 미국(아마존) 옵션 — 세트 N · 세트 운임 · 아마존 1개 표기 · 목록통관 면세 한도 초과 (BE 26a3363, 2026-12-16)
+  currency: o.currency || 'CNY',
+  setQty: o.set_qty ?? null,
+  setFreightUsd: o.set_freight_usd ?? null,
+  amazonOption2: o.amazon_option2 || '',
+  usOverDutyFree: o.currency === 'USD' && !!o.over_duty_free,
 })
 
 // 판매처 설정 — 수수료가 비면(calcOn false) 계산 꺼짐 (G마켓 · 옥션 확정 전)

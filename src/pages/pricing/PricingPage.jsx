@@ -83,6 +83,18 @@ const optionName = (o) =>
       ? `${o.option1} / ${o.option2}`
       : o.option1
 const YMD = (date) => (date ? date.slice(2).replace(/-/g, '') : '') // '2026-10-24' → '261024'
+// 미국(아마존) 옵션 줄 설명 — 'N개 세트 · 운임 $x' (option2 는 세트 총 단위 표기, 2026-12-16)
+const usSetNote = (o) => {
+  if (o.currency !== 'USD' || !o.setQty) return ''
+  return [
+    `${o.setQty}개 세트`,
+    o.setFreightUsd != null && `운임 $${o.setFreightUsd}`,
+    o.amazonOption2 && `아마존 1개 ${o.amazonOption2}`,
+    o.usOverDutyFree && '면세 한도 초과',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
 
 // 가격 구조 막대 색 — 상품·배송은 옅은 주색, 수수료 선색, 차익 주색 (오버레이는 body 에 그려져 전역 토큰만)
 const MIX = {
@@ -717,6 +729,7 @@ export default function PricingPage() {
                     {bundled ? o.marketOption1 : o.option1}{' '}
                     <span className={styles.weak}>{bundled ? o.marketOption2 : o.option2}</span>
                   </b>
+                  {usSetNote(o) && <span className={styles.bundleNote}>{usSetNote(o)}</span>}
                   <span className={styles.weak}>원가 {cost == null ? '-' : formatWon(cost)}</span>
                 </div>
                 {bundled && (
@@ -978,6 +991,14 @@ export default function PricingPage() {
                           {bundled ? o.marketOption1 : o.option1}
                         </span>{' '}
                         <span className={styles.weak}>{bundled ? o.marketOption2 : o.option2}</span>
+                        {usSetNote(o) && (
+                          <span
+                            className={styles.bundleNote}
+                            title="아마존 운임 = 주문당 기본료 + 수량 × 개당 운임 (설정 › 배송)"
+                          >
+                            {usSetNote(o)}
+                          </span>
+                        )}
                         {bundled && (
                           <span className={styles.bundleNote}>
                             묶음 {o.packNote} · {formatKgFromG(o.weightG)} · 타오바오에서{' '}
