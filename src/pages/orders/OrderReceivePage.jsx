@@ -41,6 +41,9 @@ import {
   CLAIM_TYPE,
   claimLabel,
   CN_STATUS,
+  AUTO_SHIP_LABELS,
+  COLLECT_LABELS,
+  manualNote,
   MARKET_STATUS,
   MARKETS,
   KIND_STEP,
@@ -585,8 +588,7 @@ const NEXT_DESC = {
   jiyun:
     '집운 앱(또는 PC)에서 창고에 들어온 이 고객 소포만 골라 결제해요. 결제하면 30분 점검이 기록해요.',
   dispatch: '집운 결제는 끝났어요. 창고에서 출고되면 한국으로 출발해요. 할 일 없어요.',
-  tracking:
-    '한국으로 오는 중이에요. 국내 송장이 나오면 30분 점검이 쿠팡·네이버에 자동으로 발송처리해요. 할 일 없어요.',
+  tracking: `한국으로 오는 중. 국내 송장이 나오면 30분 점검이 ${AUTO_SHIP_LABELS}에 자동 발송처리. 할 일 없음.`,
   delivered: '고객이 받았으면 배송 완료로 표시해요. 고객 화면도 바뀌어요.',
   shipping: '국내 배송 중이에요. 마켓이 배송 완료를 알려 줘요.',
 }
@@ -726,6 +728,9 @@ function MobileOrderDetail({
           <span>
             {next.key === 'pccc' && o.pcccMessage ? `UNI-PASS: ${o.pcccMessage}. ` : ''}
             {NEXT_DESC[next.key]}
+            {['confirm', 'tracking'].includes(next.key) && manualNote(o.market)
+              ? ` ${manualNote(o.market)}.`
+              : ''}
           </span>
         </div>
       )}
@@ -1322,7 +1327,13 @@ export default function OrderReceivePage() {
     <main className="page-flat">
       <PageHeader
         title={mobile ? '주문' : '주문 접수'}
-        sub="마켓 주문을 받아 통관부호를 바로 검증해요"
+        sub={[
+          `${COLLECT_LABELS} ${pollMinutes}분마다 자동 수집`,
+          '통관부호 바로 검증',
+          ...Object.keys(MARKETS).map(manualNote),
+        ]
+          .filter(Boolean)
+          .join(' · ')}
         action={
           <button className="btn-primary btn-md" onClick={collect} disabled={busy === 'collect'}>
             {busy === 'collect' ? '가져오는 중…' : mobile ? '↻ 가져오기' : '지금 가져오기'}
@@ -1536,7 +1547,7 @@ export default function OrderReceivePage() {
               {search
                 ? '검색한 번호의 주문이 없어요'
                 : filter === 'all'
-                  ? '접수된 주문이 없어요. "지금 가져오기"로 네이버·쿠팡 주문을 받아요.'
+                  ? `접수된 주문 없음. ${COLLECT_LABELS} 주문은 ${pollMinutes}분마다 자동 수집 ("지금 가져오기"로 바로 받기 가능).`
                   : '이 상태의 주문이 없어요'}
             </p>
           )}

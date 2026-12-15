@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 
 import { getCollectStatus, ORDERS_COLLECTED_EVENT } from '@/api/order'
 import { FEATURE, hasFeature } from '@/constants/permissions'
-import { MARKETS } from '@/constants/orderConst'
+import { COLLECT_MARKETS, MARKETS, manualNote } from '@/constants/orderConst'
 import { useAuth } from '@/hooks/useAuth'
 import styles from './AppLayout.module.css'
 
@@ -15,10 +15,11 @@ const kstShort = (iso) =>
 
 // 마켓 1곳 — 마지막으로 가져온 시각 · 수동/자동. 그때 건수는 마우스를 올리면, 실패면 빨갛게
 function MarketRun({
-  market, // 'naver' | 'coupang' | 'shop'
+  market, // 'naver' | 'coupang' | 'shop' | '11st'
   run, // object | null: 마지막 수집
 }) {
   if (!run) return <span className={styles.footWeak}>{MARKETS[market].label} 아직 안 가져옴</span>
+  const note = manualNote(market) // 11번가 — 수집만 (발주확인·발송처리 준비 중)
   const when = `${kstShort(run.finishedAt || run.startedAt)} ${run.trigger === 'poller' ? '자동' : '수동'}`
   if (run.ok === false) {
     return (
@@ -29,7 +30,7 @@ function MarketRun({
   }
   return (
     <span
-      title={`마지막 가져오기 결과 — 받은 ${run.fetched} · 새 주문 ${run.created} · 변경 ${run.changed} · 통관부호 검증 ${run.checked}`}
+      title={`마지막 가져오기 결과 — 받은 ${run.fetched} · 새 주문 ${run.created} · 변경 ${run.changed} · 통관부호 검증 ${run.checked}${note ? `\n${note}` : ''}`}
     >
       {MARKETS[market].label}{' '}
       <span className={styles.footWeak}>{run.ok === null ? '가져오는 중' : when}</span>
@@ -71,9 +72,9 @@ export default function Footer() {
       {canOrder && status && (
         <Link to="/orders" className={styles.footItem}>
           <b>주문 수집</b>
-          <MarketRun market="naver" run={status.lastRuns.naver} />
-          <MarketRun market="coupang" run={status.lastRuns.coupang} />
-        <MarketRun market="shop" run={status.lastRuns.shop} />
+          {COLLECT_MARKETS.filter((m) => m in status.lastRuns).map((m) => (
+            <MarketRun key={m} market={m} run={status.lastRuns[m]} />
+          ))}
           <span className={styles.footWeak}>
             자동 {status.pollMinutes ? `${status.pollMinutes}분마다` : '꺼짐'}
           </span>

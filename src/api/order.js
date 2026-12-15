@@ -123,11 +123,10 @@ export const getOrders = async ({
     items: data.items.map(toOrder),
     total: data.total,
     pcccCounts: data.pccc_counts,
-    lastRuns: {
-      naver: toRun(data.last_runs.naver),
-      coupang: toRun(data.last_runs.coupang),
-      shop: toRun(data.last_runs.shop),
-    },
+    // 마켓별 마지막 수집 — BE 가 주는 마켓 전부 (naver · coupang · shop · 11st, 2026-12-15)
+    lastRuns: Object.fromEntries(
+      Object.entries(data.last_runs || {}).map(([k, v]) => [k, toRun(v)]),
+    ),
     pollMinutes: data.poll_minutes,
   }
 }
@@ -200,11 +199,10 @@ export const getCollectStatus = async () => {
     authRedirect: false,
   })
   return {
-    lastRuns: {
-      naver: toRun(data.last_runs.naver),
-      coupang: toRun(data.last_runs.coupang),
-      shop: toRun(data.last_runs.shop),
-    },
+    // 마켓별 마지막 수집 — BE 가 주는 마켓 전부 (naver · coupang · shop · 11st, 2026-12-15)
+    lastRuns: Object.fromEntries(
+      Object.entries(data.last_runs || {}).map(([k, v]) => [k, toRun(v)]),
+    ),
     pollMinutes: data.poll_minutes,
   }
 }

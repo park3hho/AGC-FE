@@ -45,7 +45,7 @@ export default function Sidebar() {
         <span className={styles.logo}>AGC</span>
         <span>
           <b>AGC 구매대행</b>
-          <small>해외 구매 → 네이버·쿠팡·자사몰</small>
+          <small>해외 구매 → 네이버·쿠팡·11번가·자사몰</small>
         </span>
       </div>
 
