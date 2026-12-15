@@ -190,11 +190,7 @@ export default function DomesticDetailPage() {
                             {busy === 'invoice' ? '보내는 중…' : '11번가에 발송처리 보내기'}
                           </button>
                         ) : (
-                          <small>
-                            {d.courier === 'TODAY'
-                              ? '투데이는 11번가 코드 미확인 · 국내 이력의 실제 택배사 송장으로 보냄'
-                              : '택배사·송장 입력 뒤 보내기 가능'}
-                          </small>
+                          <small>택배사·송장 입력 뒤 보내기 가능</small>
                         )}
                       </>
                     ) : (

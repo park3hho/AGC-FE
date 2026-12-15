@@ -29,8 +29,8 @@ export const marketNote = (market) => {
 }
 
 // 11번가 택배사 코드가 있는 국내 택배 (BE core/shipping_config COURIERS codes['11번가'] 와 같게, 2026-12-15)
-//   투데이(TODAY)는 코드 미확인 — 보내지 않고 국내 이력의 실제 택배사 송장으로 보냄 (플레이북 7절)
-export const ST_COURIERS = ['CJGLS', 'HANJIN', 'LOTTE', 'EPOST', 'KGB']
+//   투데이(TODAY) = 00121 (셀러오피스 송장 일괄등록 택배사 코드표 확인, BE fbb918e)
+export const ST_COURIERS = ['CJGLS', 'HANJIN', 'LOTTE', 'EPOST', 'KGB', 'TODAY']
 
 export const PCCC_STATUS = {
   ok: { label: '통관부호 일치', short: '일치', tone: 'success' },
