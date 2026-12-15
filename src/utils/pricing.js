@@ -249,12 +249,19 @@ export const formatFx = (v) => trimDecimal(v)
 export const formatKgFromG = (g) => (g == null ? '-' : `${Number((g / 1000).toFixed(2))}kg`)
 
 // 제품의 가격 책정 상태 (constants/pricingConst.PRICING_STATUS 키)
-export const pricingStatusOf = (pricedPlatforms, hasSurvey, shippingUnknown = 0) => {
+// requiredPlatforms — 이 제품의 완료 필수 판매처 키 (BE 판매처 설정 · 구매 국가별, 2026-12-15: 중국 = 쿠팡·네이버, 미국 = 자사몰).
+//   안 주면 예전처럼 마켓(쿠팡·네이버)
+export const pricingStatusOf = (
+  pricedPlatforms,
+  hasSurvey,
+  shippingUnknown = 0,
+  requiredPlatforms,
+) => {
   // 배송비를 모르는 옵션(용량을 못 읽음)이 하나라도 있으면 판매가를 저장했어도 완료로 치지 않는다 (2026-10-30 사용자)
   if (hasSurvey && shippingUnknown > 0) return 'noship'
-  // 가격 책정 완료 = 마켓(쿠팡·네이버) 모두 저장. 자사몰가는 따로 (없어도 완료)
-  const done = MARKET_PLATFORMS.filter((p) => pricedPlatforms.includes(p.key)).length
-  if (done === MARKET_PLATFORMS.length) return 'done'
+  const need = requiredPlatforms ?? MARKET_PLATFORMS.map((p) => p.key)
+  const done = need.filter((k) => pricedPlatforms.includes(k)).length
+  if (done === need.length) return 'done'
   if (!hasSurvey) return 'nosurvey'
   return done > 0 ? 'partial' : 'pending'
 }

@@ -70,8 +70,10 @@ export const getPricing = async (productId) => {
       ? { id: data.survey.id, code: data.survey.code, surveyDate: data.survey.survey_date }
       : null,
     fx: toFx(data.fx), // 현재 환율 — 원가·배송비 계산에 쓴다
-    options: data.options.map(toShippingOption),
-    bundles: (data.bundles || []).map(toBundle),
+    options: data.options.map((o) => ({ ...toShippingOption(o), ...toCostFields(o) })),
+    bundles: (data.bundles || []).map((b) => ({ ...toBundle(b), ...toCostFields(b) })),
+    channels: (data.channels || []).map(toChannel), // 판매처 설정 (2026-12-15)
+    requiredPlatforms: data.required_platforms, // 이 제품의 완료 필수 판매처 키
     pricings: Object.fromEntries(
       Object.entries(data.pricings || {}).map(([key, value]) => [key, toPricing(value)]),
     ),
@@ -117,3 +119,62 @@ export const dropBundle = (productId, optionId, bundleQty) =>
     method: 'DELETE',
     errorMsg: '묶음을 빼지 못했어요',
   })
+
+// 원가(원) · 판매처별 판매가 제안 (BE 판매처 설정 산식, 2026-12-15) — { coupang: 31800, '11st': 32300, … }
+const toCostFields = (o) => ({
+  costKrw: o.cost_krw ?? null,
+  suggestedPrices: o.suggested_prices || {},
+})
+
+// 판매처 설정 — 수수료가 비면(calcOn false) 계산 꺼짐 (G마켓 · 옥션 확정 전)
+const toChannel = (c) => ({
+  key: c.key,
+  label: c.label,
+  platformFeeRate: c.platform_fee_rate,
+  paymentFeeRate: c.payment_fee_rate,
+  minMarkup: c.min_markup,
+  minProfit: c.min_profit,
+  roundUnit: c.round_unit,
+  cardFxBuffer: c.card_fx_buffer,
+  required: c.required || {}, // { CN: true, US: false } — 구매 국가별 완료 필수
+  enabled: c.enabled,
+  isMarket: c.is_market,
+  calcOn: c.calc_on,
+  sort: c.sort,
+  memo: c.memo || '',
+  updatedAt: c.updated_at,
+})
+
+// 판매처 설정 전체 (꺼진 것 포함)
+export const getSalesChannels = async () => {
+  const data = await request('/sales-channels', { errorMsg: '판매처 설정을 불러오지 못했어요' })
+  return data.items.map(toChannel)
+}
+
+// 판매처 설정 수정 — 보낸 칸만 바뀜. platformFeeRate null = 계산 꺼짐
+export const saveSalesChannel = async (key, body) => {
+  const map = {
+    label: 'label',
+    platformFeeRate: 'platform_fee_rate',
+    paymentFeeRate: 'payment_fee_rate',
+    minMarkup: 'min_markup',
+    minProfit: 'min_profit',
+    roundUnit: 'round_unit',
+    cardFxBuffer: 'card_fx_buffer',
+    required: 'required',
+    enabled: 'enabled',
+    sort: 'sort',
+    memo: 'memo',
+  }
+  const payload = Object.fromEntries(
+    Object.entries(body)
+      .filter(([k]) => k in map)
+      .map(([k, v]) => [map[k], v]),
+  )
+  const data = await request(`/sales-channels/${key}`, {
+    method: 'PUT',
+    body: payload,
+    errorMsg: '판매처 설정을 저장하지 못했어요',
+  })
+  return toChannel(data.item)
+}

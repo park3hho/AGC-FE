@@ -142,7 +142,7 @@ export default function ProductDetailPage() {
       )
     : []
   const savedKeys = views.filter((v) => v.saved).map((v) => v.platform.key)
-  const status = pricingStatusOf(savedKeys, surveys.length > 0)
+  const status = pricingStatusOf(savedKeys, surveys.length > 0, 0, pricing?.requiredPlatforms)
 
   // 사진 — 모은 사진 + 사진이 없는 맛은 빈 칸 (빠진 걸 바로 보이게)
   const gallery =

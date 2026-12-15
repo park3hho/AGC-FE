@@ -47,6 +47,7 @@ const toProduct = (p) => ({
       }
     : null,
   pricedPlatforms: p.priced_platforms || [], // 판매가를 저장한 판매처 키
+  requiredPlatforms: p.required_platforms, // 완료 필수 판매처 키 (구매 국가별 판매처 설정)
   bundleUnpriced: p.bundle_unpriced || 0, // 채택한 묶음 중 판매가가 빈 칸 수 (판매처 × 묶음)
   shippingUnknown: p.shipping_unknown || 0, // 최근 조사에서 용량을 못 읽어 배송비를 모르는 옵션 수
   // 미국 상품도 쿠팡·네이버 가격 책정 (2026-12-14 — BE 가 달러 원가를 위안 환산값으로 내줌)
@@ -54,6 +55,7 @@ const toProduct = (p) => ({
     p.priced_platforms || [],
     !!p.latest_survey || p.survey_count > 0,
     p.shipping_unknown || 0,
+    p.required_platforms,
   ),
 })
 
