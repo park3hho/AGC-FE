@@ -167,7 +167,7 @@ await closeTab(jtab);
 - 택배사 코드: 투데이 TODAY, CJ대한통운 CJGLS, 한진 HANJIN, 롯데 HYUNDAI, 우체국 EPOST, 로젠 KGB, 경동 KDEXP.
 - 쿠팡: AGC ship_unit_no=shipmentBoxId, order_no=orderId, market_option_id=vendorItemId → `POST /v2/providers/openapi/apis/api/v4/vendors/A01774978/orders/invoices` `{vendorId:"A01774978", orderSheetInvoiceApplyDtos:[{shipmentBoxId, orderId, vendorItemId, deliveryCompanyCode, invoiceNumber, splitShipping:false, preSplitShipped:false, estimatedShippingDate:""}]}` → `GET .../ordersheets/{shipmentBoxId}` status DEPARTURE 확인.
 - 네이버: `POST {NAVER_BASE}/v1/pay-order/seller/product-orders/dispatch {dispatchProductOrders:[{productOrderId: line_no, deliveryMethod:"DELIVERY", deliveryCompanyCode, trackingNumber, dispatchDate: 지금 ISO+09:00}]}` → 조회로 확인.
-- 11번가(2026-12-15): `POST /api/orders/{id}/invoice-11st {courier, tracking_no}` — courier 는 COURIERS 키(CJGLS·EPOST·HANJIN·LOTTE·KGB). 서버가 배송번호 단위로 11번가 발송처리를 보내고 국내 배송 기록에 마켓 송장으로 남긴다(같은 배송번호 주문 함께). 실패하면 409 + 알림 market_api. 투데이(99…) 번호는 11번가 코드 미확인이라 보내지 말고 국내 이력 나오면 실제 택배사로 등록. 11번가 택배사 코드는 공개 자료 기준이라 첫 발송처리 응답을 보고에 한 줄 남긴다.
+- 11번가(2026-12-15): `POST /api/orders/{id}/invoice-11st {courier, tracking_no}` — courier 는 COURIERS 키(CJGLS·EPOST·HANJIN·LOTTE·KGB). 서버가 배송번호 단위로 11번가 발송처리를 보내고 국내 배송 기록에 마켓 송장으로 남긴다(같은 배송번호 주문 함께). 실패하면 409 + 알림 market_api. 투데이(99…) 번호도 courier TODAY 로 보낸다(11번가 코드 00121, 셀러오피스 코드표 확인 12-15). 첫 발송처리 응답은 보고에 한 줄 남긴다.
 - 그 뒤 AGC `PATCH {kr_tracking_no, kr_courier}`(묶음이면 bundle PATCH). 같은 고객 여러 주문이 한 상자면 같은 송장을 모두에. 허위 송장 금지(LP 번호·조회 안 되는 번호는 넣지 않음). 보고(주문코드·택배사·송장).
 
 ## 8. 수입식품 구매대행 수입신고 (최우선 — 빠뜨리면 시정명령 → 영업정지)
