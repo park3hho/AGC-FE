@@ -7,6 +7,7 @@ export default function PricingTabs() {
       items={[
         { to: '/pricing', label: '플랫폼 판매', end: true },
         { to: '/pricing/shop', label: '자사몰 판매' },
+        { to: '/pricing/channels', label: '판매처 설정' }, // 2026-12-15
       ]}
     />
   )

@@ -182,7 +182,26 @@ const EMPTY_MSG = { text: '', error: false }
 
 // 목표 차익의 마진 바닥 — 판매처마다 (쿠팡·네이버 5%, 자사몰 8%)
 const floorPct = (p) => p.minMarginPct ?? PROFIT_MIN_MARGIN_PCT
-const floorText = (list) => list.map((p) => `${p.label} ${floorPct(p)}%`).join(' · ')
+const floorText = (list) =>
+  list
+    .filter((p) => !p.channel)
+    .map((p) => `${p.label} ${floorPct(p)}%`)
+    .join(' · ')
+// 판매처 설정(/pricing/channels)에서 켠 마켓 중 PLATFORMS 밖의 것 (11번가 등, 2026-12-15) — 옵션별 판매가.
+//   '목표 차익'으로 맞추면 판매처 산식(BE suggested_prices: 수수료 · 최소 배수 · 최소 이익 · 반올림 · 카드 보정)을 넣는다
+const channelPlatforms = (channels, saved) =>
+  (channels || [])
+    .filter(
+      (c) =>
+        c.isMarket &&
+        c.enabled &&
+        c.calcOn &&
+        saved[c.key] &&
+        !PLATFORMS.some((p) => p.key === c.key),
+    )
+    .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
+    .map((c) => ({ key: c.key, label: c.label, priceMode: 'each', market: true, channel: true }))
+const formulaMode = (p, mode) => p.channel && mode === 'profit'
 // 한 번에 맞추기 — 판매처마다 쓰는 방식 (지금은 모두 같은 방식, bulkMode 를 두면 그 판매처만 다르게)
 const modeFor = (p, mode) => (mode === 'profit' && p.bulkMode ? p.bulkMode : mode)
 const initialFor = (p, m) => (m.key === 'profit' && p.bulkMode ? p.bulkInitial : m.initial)
@@ -287,7 +306,10 @@ export default function PricingPage() {
   // 미국(아마존) 상품 — 쿠팡·네이버 가격 책정은 위안 기준이라 미지원 (2026-12-13).
   //   대신 달러 상품가 · 배송비 · 원가 · 자사몰 판매가 · 한국 참고가 확인 화면 (국가별 분리)
   // 2026-12-14: 미국 상품도 쿠팡·네이버 판매 — 일반 가격 책정 화면 사용 (원가는 BE 가 달러 → 위안 환산, 운임 0). 달러 확인은 /pricing/shop
-  const platforms = PLATFORMS.filter((p) => saved[p.key])
+  const platforms = [
+    ...PLATFORMS.filter((p) => saved[p.key]),
+    ...channelPlatforms(data.channels, saved),
+  ]
   // 묶음 줄 — 어느 판매처든 판매가가 있거나 켠 것만 판매 옵션. 나머지 제안은 표 아래에 따로
   const isOn = (b) =>
     bundleOn.has(b.id) || platforms.some((p) => (forms[p.key].prices[b.id] ?? '') !== '')
@@ -374,7 +396,9 @@ export default function PricingPage() {
     })
 
   const applyBulk = () => {
-    const targets = platforms.filter((p) => (bulk.amounts[p.key] ?? '') !== '')
+    const targets = platforms.filter(
+      (p) => formulaMode(p, bulk.mode) || (bulk.amounts[p.key] ?? '') !== '',
+    )
     if (!targets.length) return setBulkMsg({ text: '값을 입력하세요', error: true })
     const nextForms = { ...forms }
     let skipped = 0
@@ -389,7 +413,15 @@ export default function PricingPage() {
       const prices = { ...forms[p.key].prices }
       for (const o of rows) {
         let price
-        if (bulk.mode === 'sale') {
+        if (formulaMode(p, bulk.mode)) {
+          // 판매처 산식 — 서버가 현재 환율로 계산한 값. 없으면(배송비 모름 등) 그대로 둔다
+          const v = o.suggestedPrices?.[p.key]
+          if (v == null) {
+            skipped += 1
+            continue
+          }
+          price = v
+        } else if (bulk.mode === 'sale') {
           price = Math.round(toNum(amount))
           if (!(price >= 1)) {
             return setBulkMsg({ text: '판매가는 1원 이상으로 입력하세요', error: true })
@@ -555,33 +587,44 @@ export default function PricingPage() {
         <span />
         {platforms.map((p) => (
           <span key={p.key} className={styles.gridHead}>
-            {p.label} ({unitFor(p, bulk.mode)})
+            {p.label}
+            {formulaMode(p, bulk.mode) ? '' : ` (${unitFor(p, bulk.mode)})`}
           </span>
         ))}
         <span />
-        {platforms.map((p) => (
-          <input
-            key={p.key}
-            className={styles.input}
-            type="text"
-            inputMode={unitFor(p, bulk.mode) === '원' ? 'numeric' : 'decimal'}
-            placeholder="그대로"
-            aria-label={`${p.label} ${BULK_MODES.find((m) => m.key === modeFor(p, bulk.mode)).label}`}
-            value={
-              unitFor(p, bulk.mode) === '원'
-                ? withCommas(bulk.amounts[p.key] ?? '')
-                : (bulk.amounts[p.key] ?? '')
-            }
-            onChange={(e) => {
-              const v =
+        {platforms.map((p) =>
+          formulaMode(p, bulk.mode) ? (
+            <span
+              key={p.key}
+              className={styles.weak}
+              title="판매처 설정의 산식 (수수료 · 최소 이익 · 100원 올림 · 카드 보정)"
+            >
+              판매처 산식
+            </span>
+          ) : (
+            <input
+              key={p.key}
+              className={styles.input}
+              type="text"
+              inputMode={unitFor(p, bulk.mode) === '원' ? 'numeric' : 'decimal'}
+              placeholder="그대로"
+              aria-label={`${p.label} ${BULK_MODES.find((m) => m.key === modeFor(p, bulk.mode)).label}`}
+              value={
                 unitFor(p, bulk.mode) === '원'
-                  ? digitsOnly(e.target.value)
-                  : e.target.value.replace(/[^0-9.]/g, '')
-              setBulk((b) => ({ ...b, amounts: { ...b.amounts, [p.key]: v } }))
-              setBulkMsg(EMPTY_MSG)
-            }}
-          />
-        ))}
+                  ? withCommas(bulk.amounts[p.key] ?? '')
+                  : (bulk.amounts[p.key] ?? '')
+              }
+              onChange={(e) => {
+                const v =
+                  unitFor(p, bulk.mode) === '원'
+                    ? digitsOnly(e.target.value)
+                    : e.target.value.replace(/[^0-9.]/g, '')
+                setBulk((b) => ({ ...b, amounts: { ...b.amounts, [p.key]: v } }))
+                setBulkMsg(EMPTY_MSG)
+              }}
+            />
+          ),
+        )}
       </div>
       {bulkMsg.text && (
         <p className={bulkMsg.error ? styles.hintError : styles.hint}>{bulkMsg.text}</p>

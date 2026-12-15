@@ -22,6 +22,7 @@ const PricingListPage = lazy(() => import('@/pages/pricing/PricingListPage'))
 const PricingPage = lazy(() => import('@/pages/pricing/PricingPage'))
 const CompetitionPage = lazy(() => import('@/pages/pricing/CompetitionPage'))
 const ShopPricingPage = lazy(() => import('@/pages/pricing/ShopPricingPage'))
+const SalesChannelPage = lazy(() => import('@/pages/pricing/SalesChannelPage'))
 const OpsPage = lazy(() => import('@/pages/ops/OpsPage'))
 const SalesPage = lazy(() => import('@/pages/sales/SalesPage'))
 const ShopAnalyticsPage = lazy(() => import('@/pages/sales/ShopAnalyticsPage'))
@@ -73,11 +74,12 @@ export default function App() {
               <Route path="/pricing" element={<PricingListPage />} />
               <Route path="/pricing/competition" element={<CompetitionPage />} />
               <Route path="/pricing/shop" element={<ShopPricingPage />} />
+              <Route path="/pricing/channels" element={<SalesChannelPage />} />
               <Route path="/ops" element={<OpsPage />} />
               <Route path="/sales" element={<SalesPage />} />
               <Route path="/shop-analytics" element={<ShopAnalyticsPage />} />
-            <Route path="/issues" element={<IssueReportPage />} />
-            <Route path="/blacklist" element={<BlacklistPage />} />
+              <Route path="/issues" element={<IssueReportPage />} />
+              <Route path="/blacklist" element={<BlacklistPage />} />
               <Route path="/pricing/:productId" element={<PricingPage />} />
               <Route path="/design" element={<DesignListPage />} />
               <Route path="/products" element={<ProductsPage />} />

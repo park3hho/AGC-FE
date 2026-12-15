@@ -1,0 +1,79 @@
+.table {
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(110px, 1.2fr) repeat(6, minmax(64px, 0.7fr)) minmax(
+      150px,
+      1.3fr
+    ) 64px minmax(120px, 1.6fr) 90px;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--color-border);
+  min-height: 44px;
+  box-sizing: border-box;
+}
+.head {
+  min-height: 30px;
+  font-size: 12px;
+  color: var(--color-text-sub);
+  font-weight: 600;
+}
+.num {
+  text-align: right;
+  white-space: nowrap;
+}
+.name small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--color-text-weak);
+}
+.dotOn,
+.dotOff {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+.dotOff {
+  background: var(--color-border-strong);
+}
+.input {
+  height: 28px;
+  width: 100%;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  box-sizing: border-box;
+}
+.row > .input:nth-last-child(2) {
+  text-align: left;
+}
+.invalid {
+  border-color: var(--color-danger, #d33);
+}
+.checks {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+}
+.checks label {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+}
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+}
+.weak {
+  font-size: 12px;
+  color: var(--color-text-weak);
+}
