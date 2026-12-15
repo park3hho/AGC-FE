@@ -22,7 +22,7 @@ const MOBILE_TABS = [
   { id: 'amazon', name: '아마존' },
 ]
 
-const usdText = (v) => (v == null || v === '' ? '-' : `$${Number(v).toFixed(2)}`)
+const usdText = (v) => (v == null || v === '' ? '-' : `$${Number(v).toFixed(2).replace(/\.00$/, '')}`)
 const mdText = (d) => (d ? `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}` : '-')
 const toAmazonForm = (r) => ({
   baseUsd: r.baseUsd ?? '',
