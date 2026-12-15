@@ -114,7 +114,7 @@ await closeTab(jtab);
 
 `GET /api/orders?stage=received&include_test=true`. 클레임(claim_type)이 있으면 처리하지 말고 보고. 실제 고객 주문마다:
 
-1. 발주확인: `POST /api/orders/{id}/confirm`.
+1. 발주확인: `POST /api/orders/{id}/confirm`. 11번가도 같다(2026-12-15): 서버가 주문 응답 칸(주문번호·주문순번·배송번호·통관부호)을 먼저 확인하고, 어긋나면 409 + 알림 market_api(blocked)로 멈춘다 → 그 주문은 발주확인을 다시 시도하지 말고 보고만(Manager 확인 대기).
 2. 네이버면 발송지연 1회(tasks 의 naver_delay — 성공하면 `POST /ops/orders/{id}/mark {delay_requested_at}`, 마켓 원본에 이미 보이면 서버가 알아서 채움): `POST {NAVER_BASE}/v1/pay-order/seller/product-orders/{line_no}/delay` body `{dispatchDueDate: 주문일+14일 "YYYY-MM-DDT23:59:59.000+09:00", delayedDispatchReason:"OVERSEA_DELIVERY", dispatchDelayedDetailedReason:"해외 구매대행 상품으로 중국 현지 구매 후 국제 배송(해운) 진행 중입니다. M월 D일까지 발송 예정입니다."}` → 조회로 반영 확인.
 3. 쿠팡 받는 사람·통관부호가 빈값이면(11-10~ 쿠팡 API 현상): Wing 배송관리 → 상품준비중 → '엑셀 다운'(사유 5자 이상) 배송리스트에서 수취인이름(AA)·우편번호(AC)·주소(AD)·개인통관번호(AJ)·통관용수취인전화번호(AK, 010 — AB 안심번호 말고). AGC 가 비어 있으면 채우고(`_enc`·`run_pccc_check`, `norm_phone`·`receiver_fingerprint`) 통관 검증 '일치' 확인. 엑셀은 바로 지운다.
 4. **(폐기) 창고 주소만 넣어 사는 방식은 쓰지 않는다 (사용자 12-04 "저렇게 해서 보내면 주문 안 떴잖아")**: 11-14 천묘마트 시험(구매 43)이 창고에 도착해 수령까지 됐는데 待集运 목록에 안 떴다(11-15 사용자 확인). 받는 곳을 집운 창고 주소 카드(수취인=고객 이름)로만 넣어 산 주문은 집운 계정에 등록되지 않을 수 있으니, 12-03 푸주(山隅食集 첫 주문 3317046493049038065, 환불)와 12-03 차지 OcuWell(3316602003079110085, 12-04 환불 신청)처럼 만들지 않는다. **구매는 반드시 결제 화면에서 고객 한국 주소 카드를 골라 集运-海运(주문 상세에 고객 한국 주소 + [转运仓] 창고가 같이 보이는 형태)으로 한다.** 한국 주소로 集运-海运이 안 되는 판매처는 쓰지 않는다. (옛 천묘·루이싱 과일C 예외 문구는 삭제함.)
@@ -167,6 +167,7 @@ await closeTab(jtab);
 - 택배사 코드: 투데이 TODAY, CJ대한통운 CJGLS, 한진 HANJIN, 롯데 HYUNDAI, 우체국 EPOST, 로젠 KGB, 경동 KDEXP.
 - 쿠팡: AGC ship_unit_no=shipmentBoxId, order_no=orderId, market_option_id=vendorItemId → `POST /v2/providers/openapi/apis/api/v4/vendors/A01774978/orders/invoices` `{vendorId:"A01774978", orderSheetInvoiceApplyDtos:[{shipmentBoxId, orderId, vendorItemId, deliveryCompanyCode, invoiceNumber, splitShipping:false, preSplitShipped:false, estimatedShippingDate:""}]}` → `GET .../ordersheets/{shipmentBoxId}` status DEPARTURE 확인.
 - 네이버: `POST {NAVER_BASE}/v1/pay-order/seller/product-orders/dispatch {dispatchProductOrders:[{productOrderId: line_no, deliveryMethod:"DELIVERY", deliveryCompanyCode, trackingNumber, dispatchDate: 지금 ISO+09:00}]}` → 조회로 확인.
+- 11번가(2026-12-15): `POST /api/orders/{id}/invoice-11st {courier, tracking_no}` — courier 는 COURIERS 키(CJGLS·EPOST·HANJIN·LOTTE·KGB). 서버가 배송번호 단위로 11번가 발송처리를 보내고 국내 배송 기록에 마켓 송장으로 남긴다(같은 배송번호 주문 함께). 실패하면 409 + 알림 market_api. 투데이(99…) 번호는 11번가 코드 미확인이라 보내지 말고 국내 이력 나오면 실제 택배사로 등록. 11번가 택배사 코드는 공개 자료 기준이라 첫 발송처리 응답을 보고에 한 줄 남긴다.
 - 그 뒤 AGC `PATCH {kr_tracking_no, kr_courier}`(묶음이면 bundle PATCH). 같은 고객 여러 주문이 한 상자면 같은 송장을 모두에. 허위 송장 금지(LP 번호·조회 안 되는 번호는 넣지 않음). 보고(주문코드·택배사·송장).
 
 ## 8. 수입식품 구매대행 수입신고 (최우선 — 빠뜨리면 시정명령 → 영업정지)
@@ -281,3 +282,6 @@ where p.paid < po.price_cny*m.bq*m.quantity*0.9 or p.paid > po.price_cny*m.bq*m.
 - **타오바오 호출·경고 기록 (12-10 사용자: '너무 자주 호출하지 말라는 신호이니 얼마나 나왔는지 세야 한다')**: 집운 동기화(0-2절)·cn-sync 수집 코드가 호출마다 소요 시간·ret 요약을 모아 health 로 함께 보내고, 물류 화면을 열 때(page_open)와 접속 이상·슬라이더를 만났을 때(warning)는 POST /ops/taobao-health 로 한 줄 남긴다. 서버가 접속 이상 문구를 세고, 24시간 3회 이상이거나 수집 연속 2회 실패면 알림 	aobao_risk 를 만든다(보고 후보). 이건 세기만 하는 기록이고 호출 규칙을 정하지 않는다. 보기: GET /ops/taobao-health/summary?hours=24. 상세는 cn-sync.md 맨 아래.
 - **동기화 순서: 집운 전(cn-sync) 먼저, 집운 결제는 그다음, 집운 후(jiyun-sync)는 결제 뒤 (12-10 21:50)**: cn-sync 는 이제 입고 후 목록(已入仓待集运)도 읽어 창고 입고를 서버가 직접 확인한다(cn_arrived·cn_unmatched_parcel 알림). 소포가 2시간 사이에 입고되고 집운 결제까지 끝나면 입고 목록에서 사라지므로, **회차마다 집운 운임을 내기 전에 cn-sync 를 먼저 돌려** 입고를 기록한 뒤 결제한다. 결제 후 출고는 jiyun-sync 가 이어받는다. cn_unmatched_parcel 알림(주문에 안 붙는 소포)이 있으면 후보 구매를 확인해 소포를 구매에 추가하고 결제는 같은 고객 소포가 맞는지 확인한 뒤에만 한다.
 - **점검 주기 재변경 (사용자 12-10 22:30 '그냥 루틴 2시간씩 돌려줘')**: 점검 루틴은 2시간마다 하루 종일(KST 01·03·05·07·09 … 23시) 돈다. 앞의 '낮 07~21시에만' 줄은 이 줄로 대체한다. 서버 check-mode 는 그대로(밤 01~07시에 할 일이 없으면 skip, 하루 한 번 정식 점검은 07시대 첫 회차, 새 주문 창 135분)라 밤 회차는 할 일이 없으면 NO_REPORT 로 끝나 비용이 작다.
+
+
+- **11번가 자동 흐름 (사용자 12-15 "내가 신경 안 쓰게")**: 주문 수집 5분(서버) · 새 주문 알림 `order_new:11st:*` · 클레임 알림 `claim:11st:*` · 미답변 상품 문의 알림 `inquiry:11st:*` · 수집 3회 연속 실패 `market_api:11st:collect` · API 키 만료 30일 전(2027-06-12 추정) 알림은 서버(auto:11st)가 만든다. 루틴은 쿠팡·네이버처럼 할 일(confirm · invoice · claim · deadline)을 처리하고 안 전한 알림을 보고한다. 문의 답변·클레임 승인처럼 고객에게 보이는 결정은 보고만. 정산 금액 반영은 첫 정산 데이터 칸 확인(`market_api:11st:first_settlement`) 뒤.
