@@ -31,7 +31,7 @@
   --color-bg-app-glass: rgba(247, 248, 250, 0.94);
   --color-overlay: rgba(0, 0, 0, 0.4);
   --color-naver: #03c75a;
-  --color-coupang: #e52528;
+  --color-coupang: #2fa8e0; /* 하늘색 (2026-12-16 사용자: 11번가 빨강과 겹쳐서) */
   --shadow-pop: 0 12px 40px rgba(0, 0, 0, 0.18); /* 모달·떠 있는 상자만 */
   --shadow-knob: 0 1px 3px rgba(0, 0, 0, 0.25);
   --glow-primary: none; /* 넷러너: 주요 버튼 빛 */
