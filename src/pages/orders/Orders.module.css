@@ -29,7 +29,7 @@
 }
 
 .shop {
-  background: var(--color-text, #191f28);
+  background: var(--color-shop, #191f28);
 }
 
 /* 11번가 (2026-12-15) — 브랜드 빨강, 토큰 없으면 위험색 */
@@ -1439,7 +1439,7 @@
 }
 
 .mk_shop {
-  background: var(--color-primary);
+  background: var(--color-shop, #191f28); /* 검정 (2026-12-16 사용자) */
 }
 
 .mk_11st {
