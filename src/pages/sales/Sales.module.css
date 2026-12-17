@@ -165,6 +165,10 @@
   gap: 2px;
 }
 
+.bar.weekend {
+  background: var(--color-bg-sub); /* 토·일 */
+}
+
 .barTrack {
   position: relative;
   flex: 1;

@@ -73,6 +73,8 @@ const toWeeks = (days) => {
     }))
 }
 const md = (s) => s.slice(5).replace('-', '/')
+// 토·일 (날짜 문자열 기준, 시간대 영향 없음) — 막대 배경 회색 (2026-12-17 사용자)
+const isWeekend = (s) => [0, 6].includes(new Date(`${s}T00:00:00Z`).getUTCDay())
 
 function DayChart({ days, weekly, mobile }) {
   const max = Math.max(1, ...days.map((d) => d.revenue))
@@ -84,7 +86,7 @@ function DayChart({ days, weekly, mobile }) {
         {days.map((d, i) => (
           <div
             key={d.date}
-            className={styles.bar}
+            className={`${styles.bar} ${!weekly && isWeekend(d.date) ? styles.weekend : ''}`}
             title={`${weekly ? `${d.date} ~ ${d.end} 주` : d.date} · ${d.lines}건 · 매출 ${won(d.revenue)} · 이익 ${won(d.profit)}${d.marginPct != null ? ` (${d.marginPct}%)` : ''}`}
           >
             <span className={styles.barCount}>{showCount ? d.lines || '' : ''}</span>
