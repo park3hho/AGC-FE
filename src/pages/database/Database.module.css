@@ -537,3 +537,24 @@
     grid-template-columns: 28px minmax(0, 1fr) auto;
   }
 }
+
+/* 등록 요건 — 판매처 요건표(BE)를 한 줄씩. 빠진 제품 수 · 충족 · 스크립트 판정 */
+.reqList {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0;
+}
+
+.reqList > span {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  padding: 2px var(--space-4);
+  font-size: 12px;
+}
+
+.reqList > span > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

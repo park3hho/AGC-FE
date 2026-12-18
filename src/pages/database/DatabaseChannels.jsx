@@ -33,6 +33,7 @@ export default function DatabaseChannels({
   const rows = useMemo(() => items.filter(channelFilter(cur.key, filter)), [items, cur.key, filter])
   const target = data.items.length - (all[cur.key].states.na || 0)
   const maxReason = stats.reasons[0]?.[1] || 1
+  const reasonCount = new Map(stats.reasons)
   const hide = hidden ? 'mobile-hidden' : ''
 
   const row = (key, text, n, extra) => (
@@ -76,6 +77,38 @@ export default function DatabaseChannels({
               </button>
             )
           })}
+        </Section>
+
+        <Section name="등록 요건" id="requirements" sub={cur.label} flush>
+          <div className={styles.reqList}>
+            {(cur.needs || []).map((r) => {
+              const n = reasonCount.get(r) || 0
+              return (
+                <span key={r}>
+                  <span>{r.replace(/ 없음$| 전$| 밖$/, '')}</span>
+                  <span className={n ? styles.lack : styles.weak}>
+                    {n ? `빠짐 ${n.toLocaleString()}` : '충족'}
+                  </span>
+                </span>
+              )
+            })}
+            {(cur.script || []).map((r) => (
+              <span
+                key={r}
+                className={styles.weak}
+                title="등록 스크립트가 판정 · 걸린 제품은 아래 막힌 사유에 표시"
+              >
+                <span>{r}</span>
+                <span>스크립트</span>
+              </span>
+            ))}
+            {(cur.soft || []).map((r) => (
+              <span key={r} className={styles.weak}>
+                <span>{r}</span>
+                <span>알림</span>
+              </span>
+            ))}
+          </div>
         </Section>
 
         <Section
