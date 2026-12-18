@@ -221,7 +221,7 @@
 }
 
 .matRow {
-  grid-template-columns: 78px minmax(0, 1fr) 66px;
+  grid-template-columns: 100px minmax(0, 1fr) 66px;
   border-bottom: 0;
 }
 
