@@ -53,3 +53,45 @@ export const DETAIL_STATUS_LABEL = { approved: '승인', review: '검수 대기'
 
 // 통화 기호
 export const CURRENCY_SIGN = { CNY: '¥', USD: '$', KRW: '₩' }
+
+// 판매처 탭 — 판매처 칸 상태 순서 (막대 · 상태 목록)
+export const STATE_ORDER = ['selling', 'pending', 'rejected', 'stopped', 'ready', 'blocked']
+
+// 마켓 판매중 = 이 판매처 중 하나라도 판매중 (자사몰은 뺀다) — 자료 탭 '판매중만' 기준
+export const MARKET_CHANNELS = ['coupang', 'naver', '11st', 'esm']
+
+// 자료 탭 — 왼쪽 묶음 (자료 코드는 BE MATERIALS)
+export const MATERIAL_GROUPS = [
+  { label: '매입', keys: ['link1', 'price', 'cost', 'link2'] },
+  { label: '상표·표기', keys: ['brand', 'tm', 'barcode', 'notice'] },
+  { label: '상세·물류', keys: ['detail', 'measure'] },
+]
+
+// 자료마다 오른쪽 설명 · 채우는 곳. by: 'brand' 면 브랜드로 묶어 보여 준다
+//   go: 'survey' 가격조사 상세 · 'survey2' 가격조사 추가(2순위) · 'design' 디자인 · 없으면 자동으로 채워지는 자료
+export const MATERIAL_INFO = {
+  link1: { sub: '지금 사는 곳 (가격조사 1순위)', go: 'survey', act: '가격조사' },
+  price: { sub: '가격조사 옵션 가격', go: 'survey', act: '가격조사' },
+  cost: {
+    sub: '구매 기록 저장 때 자동 기록 · 기록가와 5% 넘게 차이 나면 위로',
+    go: 'survey',
+    act: '가격조사',
+  },
+  link2: { sub: '1순위 품절 · 가격 인상 때 바꿀 곳', go: 'survey2', act: '2순위 등록' },
+  brand: {
+    sub: '상세페이지 표기 기준 브랜드 묶음 · 상표 표에 추가하면 같은 브랜드 제품 전부 연결',
+    by: 'brand',
+  },
+  tm: { sub: '상표 표에 있는데 번호 없는 브랜드 (상표 미연결 제품은 상표 연결부터)', by: 'brand' },
+  barcode: { sub: '옵션마다 1개 · 가격조사 상세에서 입력', go: 'survey', act: '입력' },
+  notice: {
+    sub: '상세페이지 정보 표의 브랜드 · 원산지 · 원재료 · 소비기한 · 보관 방법',
+    go: 'design',
+    act: '디자인',
+  },
+  detail: { sub: '승인 전이면 모든 마켓 막힘', go: 'design', act: '검수' },
+  measure: { sub: '무게 · 크기 실측 · 집운 결제 때 자동 누적' },
+}
+
+// 실매입가가 기록가와 이만큼(%) 넘게 다르면 위에 따로
+export const COST_DIFF_PCT = 5

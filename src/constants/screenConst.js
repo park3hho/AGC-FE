@@ -37,6 +37,7 @@ export const SCREENS = [
   { path: '/issues', name: '이슈 리포트', group: '대시보드' },
   { path: '/blacklist', name: '블랙리스트', group: '대시보드' },
   { path: '/database', name: '데이터베이스', group: '대시보드' },
+  { path: '/database/materials', name: '데이터베이스', group: '대시보드' },
   { path: '/pricing', name: '가격 책정', group: '판매' },
   { path: '/pricing/competition', name: '최저가 경쟁', group: '판매' },
   { path: '/pricing/:productId', name: '가격 책정 (제품)', group: '판매', parent: '/pricing' },

@@ -37,7 +37,12 @@ const item = (p) => ({
   photoUrl: fileUrl(p.photo_url),
   country: p.country,
   platform: p.platform,
-  link: p.link, // 1순위 매입 링크 { url, platform, shop }
+  link: p.link && {
+    url: p.link.url,
+    platform: p.link.platform,
+    shop: p.link.shop,
+    surveyId: p.link.survey_id,
+  }, // 1순위 매입 링크
   linkCount: p.link_count,
   options: p.options,
   priced: p.priced,

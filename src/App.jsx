@@ -82,6 +82,7 @@ export default function App() {
               <Route path="/issues" element={<IssueReportPage />} />
               <Route path="/blacklist" element={<BlacklistPage />} />
               <Route path="/database" element={<DatabasePage />} />
+              <Route path="/database/materials" element={<DatabasePage view="materials" />} />
               <Route path="/pricing/:productId" element={<PricingPage />} />
               <Route path="/design" element={<DesignListPage />} />
               <Route path="/products" element={<ProductsPage />} />
