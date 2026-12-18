@@ -300,13 +300,12 @@ export default function DatabasePage() {
                             {it.link ? (
                               <>
                                 {SOURCE_PLATFORM_LABEL[it.link.platform] || it.link.platform || '-'}
-                                <small
-                                  className={it.linkCount > 1 ? styles.sub : styles.lack}
-                                  title="차순위 매입 링크 수"
-                                >
-                                  {' '}
-                                  +{it.linkCount - 1}
-                                </small>
+                                {it.linkCount > 1 && (
+                                  <small className={styles.sub} title="차순위 매입 링크 수">
+                                    {' '}
+                                    +{it.linkCount - 1}
+                                  </small>
+                                )}
                               </>
                             ) : (
                               <span className={styles.lack}>링크 없음</span>

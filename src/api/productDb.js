@@ -1,4 +1,4 @@
-import { request } from '@/api/client'
+import { fileUrl, request } from '@/api/client'
 
 // 데이터베이스 (2026-12-18) — 제품마다 업로드 자료 유무 · 판매처별 등록 상태 (BE /product-db)
 //   판정은 BE 요건표(core/listing_requirement_config.py) 하나로만 한다. 여기는 이름만 바꾼다
@@ -34,7 +34,7 @@ const item = (p) => ({
   code: p.code,
   titleKo: p.title_ko,
   titleCn: p.title_cn,
-  photoUrl: p.photo_url,
+  photoUrl: fileUrl(p.photo_url),
   country: p.country,
   platform: p.platform,
   link: p.link, // 1순위 매입 링크 { url, platform, shop }
