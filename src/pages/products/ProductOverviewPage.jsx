@@ -11,6 +11,7 @@ import Section from '@/components/common/Section'
 import SectionTabs, { useSectionTabs } from '@/components/common/SectionTabs'
 import { FEATURE, hasFeature } from '@/constants/permissions'
 import { GOOD_MARGIN_PCT, MARKET_PLATFORMS, PLATFORMS } from '@/constants/pricingConst'
+import { LISTING_PLATFORM_LABEL } from '@/constants/productDbConst'
 import { useAuth } from '@/hooks/useAuth'
 import { toKstDate, toKstDateTime } from '@/utils/date'
 import {
@@ -31,7 +32,11 @@ const SECTIONS = [
   { id: 'info', name: '정보' },
   { id: 'detail', name: '상세설명' },
 ]
-const PLATFORM_LABEL = Object.fromEntries(PLATFORMS.map((p) => [p.key, p.label]))
+// 가격 책정 판매처(PLATFORMS) + 등록 기록에만 있는 마켓 (11번가 · G마켓·옥션 — 장부에서 옮긴 줄, 2026-12-18)
+const PLATFORM_LABEL = {
+  ...LISTING_PLATFORM_LABEL,
+  ...Object.fromEntries(PLATFORMS.map((p) => [p.key, p.label])),
+}
 const EMPTY_FORM = { platform: 'naver', marketProductId: '', title: '', url: '', listedAt: '' }
 // 구성 막대 색 — 상품·배송은 옅은 primary, 수수료 border, 차익 primary (전역 토큰이라 body 에 그린 오버레이에서도 테마를 따라감)
 const MIX = {

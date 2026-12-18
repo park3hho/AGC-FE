@@ -7,6 +7,8 @@ export const toResearchSummary = (s) => ({
   productCode: s.product.code,
   researchedAt: s.survey_date,
   taobaoUrl: s.taobao_url,
+  priority: s.priority ?? 1, // 매입 링크 우선순위 — 1 = 지금 사는 곳, 2·3 = 차순위 (2026-12-18)
+  shopName: s.shop_name || '',
   optionCount: s.option_count,
   minPriceCny: s.min_price_cny, // 문자열 "39.90" (소수 오차 방지)
   maxPriceCny: s.max_price_cny,
@@ -71,6 +73,8 @@ export const createPriceResearch = async (r) => {
       survey_date: r.researchedAt,
       photo_url: orNull(r.photoPath), // 연결된 제품 사진
       taobao_url: r.taobaoUrl,
+      priority: Number(r.priority) || 1,
+      shop_name: orNull(r.shopName),
       coupang_min_price: orNull(r.coupangMinPrice),
       coupang_url: orNull(r.coupangUrl),
       naver_min_price: orNull(r.naverMinPrice),

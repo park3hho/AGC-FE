@@ -36,6 +36,7 @@ export const SCREENS = [
   { path: '/shop-analytics', name: '자사몰 분석', group: '대시보드' },
   { path: '/issues', name: '이슈 리포트', group: '대시보드' },
   { path: '/blacklist', name: '블랙리스트', group: '대시보드' },
+  { path: '/database', name: '데이터베이스', group: '대시보드' },
   { path: '/pricing', name: '가격 책정', group: '판매' },
   { path: '/pricing/competition', name: '최저가 경쟁', group: '판매' },
   { path: '/pricing/:productId', name: '가격 책정 (제품)', group: '판매', parent: '/pricing' },
@@ -50,7 +51,12 @@ export const SCREENS = [
   { path: '/jiyun/bundle', name: '집운 묶어서 보내기', group: '중국 물류', parent: '/jiyun' },
   { path: '/domestic', name: '국내 배송 기록', group: '판매' },
   { path: '/domestic/:id', name: '국내 배송 기록 상세', group: '판매', parent: '/domestic' },
-  { path: '/orders/:orderId/jiyun/new', name: '집운 기록 추가', group: '중국 물류', parent: '/orders' },
+  {
+    path: '/orders/:orderId/jiyun/new',
+    name: '집운 기록 추가',
+    group: '중국 물류',
+    parent: '/orders',
+  },
   { path: '/orders/jiyun/:id/edit', name: '집운 기록 수정', group: '중국 물류', parent: '/orders' },
   {
     path: '/orders/:orderId/purchases/new',

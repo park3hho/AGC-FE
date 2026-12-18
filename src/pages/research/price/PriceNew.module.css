@@ -66,3 +66,16 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 64px 64px var(--touch-min);
   }
 }
+
+/* 매입 링크 우선순위 · 판매자 두 칸 (2026-12-18) */
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-text-weak);
+  font-size: 13px;
+}

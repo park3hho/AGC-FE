@@ -32,6 +32,8 @@ export default function PriceNewPage() {
     productCode: searchParams.get('product') || '', // 제품 상세에서 넘어오면 미리 선택
     researchedAt: todayKst(),
     taobaoUrl: '',
+    priority: searchParams.get('priority') || '1', // 데이터베이스에서 '2순위로 등록'으로 넘어오면 2
+    shopName: '',
     coupangMinPrice: '',
     coupangUrl: '',
     naverMinPrice: '',
@@ -94,6 +96,8 @@ export default function PriceNewPage() {
         researchedAt: form.researchedAt,
         photoPath: product?.photoPath, // 연결된 제품 사진
         taobaoUrl: form.taobaoUrl.trim(),
+        priority: form.priority,
+        shopName: form.shopName.trim(),
         coupangMinPrice: won(form.coupangMinPrice),
         coupangUrl: form.coupangUrl.trim(),
         naverMinPrice: won(form.naverMinPrice),
@@ -206,6 +210,36 @@ export default function PriceNewPage() {
                 placeholder={us ? 'https://www.amazon.com/dp/...' : 'https://item.taobao.com/...'}
               />
             </div>
+            {/* 매입 링크 우선순위 (2026-12-18) — 차순위(2·3)는 현재 원가와 구매 흐름을 바꾸지 않는다 */}
+            <div className="form-group">
+              <label className="form-label" htmlFor="priority">
+                우선순위 · 판매자
+              </label>
+              <div className={own.pair}>
+                <select
+                  id="priority"
+                  className="form-input"
+                  value={form.priority}
+                  onChange={set('priority')}
+                >
+                  <option value="1">1순위 (지금 사는 곳)</option>
+                  <option value="2">2순위 (차순위)</option>
+                  <option value="3">3순위</option>
+                </select>
+                <input
+                  className="form-input"
+                  value={form.shopName}
+                  onChange={set('shopName')}
+                  placeholder="판매자 (상점 이름)"
+                  aria-label="판매자"
+                />
+              </div>
+              {form.priority !== '1' && (
+                <p className={own.hint}>
+                  차순위 링크는 현재 원가를 바꾸지 않아요. 옵션 이름은 1순위와 같게 적어 주세요
+                </p>
+              )}
+            </div>{' '}
           </Section>
         </div>
 

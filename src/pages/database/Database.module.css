@@ -1,0 +1,417 @@
+/* 데이터베이스 — 판매처 현황 · 검색·필터 · 제품 목록 · 제품 자료 */
+
+.headAction {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.weak {
+  color: var(--color-text-weak);
+}
+
+.sub {
+  color: var(--color-text-sub);
+}
+
+.strong {
+  font-weight: 600;
+}
+
+/* 빠진 자료 — 글자색으로만 알린다 (칩 · 배지 안 씀) */
+.lack {
+  color: var(--color-warning);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 상태 점 */
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-border);
+}
+
+.dot_success {
+  background: var(--color-success);
+}
+
+.dot_pending {
+  background: var(--color-primary);
+  opacity: 0.45;
+}
+
+.dot_danger {
+  background: var(--color-danger);
+}
+
+.dot_weak {
+  background: var(--color-text-weak);
+}
+
+.dot_primary {
+  background: var(--color-primary);
+}
+
+.dot_warning {
+  background: var(--color-warning-strong);
+}
+
+.dot_none {
+  background: var(--color-border);
+}
+
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.mark {
+  color: var(--color-warning);
+  font-style: normal;
+  font-weight: 700;
+}
+
+/* 판매처 현황 — 판매처마다 한 칸, 1px 선으로 나눈다 */
+.summary {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+
+.sumCol {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: var(--space-2) var(--space-4);
+  border-left: 1px solid var(--color-border);
+  font-size: var(--font-sm);
+}
+
+.sumCol:first-child {
+  border-left: 0;
+}
+
+.sumStates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-3);
+}
+
+.sumBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: none;
+  color: var(--color-text-sub);
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sumBtn small {
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.sumBtn:hover,
+.sumOn {
+  border-bottom-color: var(--color-text);
+  color: var(--color-text);
+}
+
+/* 검색·필터 */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.search {
+  display: flex;
+  flex: 1 1 240px;
+  align-items: center;
+  gap: var(--space-2);
+  height: 34px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  color: var(--color-text-weak);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--color-text);
+}
+
+.select {
+  flex: 0 1 190px;
+  min-width: 0;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 var(--space-3);
+}
+
+.msg {
+  padding: var(--space-4) var(--space-5);
+}
+
+.empty {
+  padding: var(--space-5);
+  color: var(--color-text-sub);
+  text-align: center;
+}
+
+/* 제품 목록 + 제품 자료 */
+.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.split {
+  grid-template-columns: minmax(0, 1fr) minmax(380px, 460px);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-sm);
+}
+
+.table th {
+  padding: 6px var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg-app);
+  color: var(--color-text-weak);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 5px var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.table td small {
+  font-size: 12px;
+}
+
+.table tbody tr {
+  cursor: pointer;
+}
+
+.table tbody tr:hover td,
+.rowOn td {
+  background: var(--color-bg-app);
+}
+
+.rowOn td:first-child {
+  box-shadow: inset 2px 0 0 var(--color-primary);
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* 제품 칸만 남는 너비를 쓰고 길면 줄임표 */
+.productCell {
+  width: 100%;
+  max-width: 0;
+}
+
+.product {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.title {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.code {
+  flex: none;
+  color: var(--color-accent);
+  font-family: var(--font-num);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.brandCell {
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mobileList {
+  display: none;
+  flex-direction: column;
+  padding: 0 var(--space-4);
+}
+
+/* 제품 자료 */
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--font-sm);
+}
+
+.dTitle {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dLinks {
+  display: flex;
+  gap: var(--space-3);
+  font-size: 13px;
+}
+
+.dHead {
+  margin: var(--space-3) 0 2px;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-weak);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dHead small {
+  font-weight: 400;
+}
+
+.dRow {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.dRow > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dRow > .wrap {
+  white-space: normal;
+  word-break: break-all;
+}
+
+.dTable {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.dTable td {
+  padding: 2px var(--space-3) 2px 0;
+  white-space: nowrap;
+}
+
+.dTable td:last-child {
+  padding-right: 0;
+  text-align: right;
+}
+
+.dTable .dOpt {
+  width: 100%;
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dChannel {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 3px 0;
+}
+
+.reason {
+  margin: 0;
+  padding-left: calc(84px + var(--space-3));
+  color: var(--color-warning);
+  font-size: 13px;
+}
+
+.listing {
+  margin: 0;
+  padding-left: calc(84px + var(--space-3));
+  overflow: hidden;
+  color: var(--color-text-sub);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-text-weak);
+  font-size: 13px;
+}
+
+@media (max-width: 1000px) {
+  .summary {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sumCol {
+    border-top: 1px solid var(--color-border);
+    border-left: 0;
+  }
+
+  .sumCol:nth-child(-n + 2) {
+    border-top: 0;
+  }
+
+  .sumCol:nth-child(even) {
+    border-left: 1px solid var(--color-border);
+  }
+
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .table {
+    display: none;
+  }
+
+  .mobileList {
+    display: flex;
+  }
+
+  .select {
+    flex: 1 1 140px;
+  }
+}

@@ -175,6 +175,15 @@ export const MENU = [
     feature: FEATURE.ORDER,
   },
   {
+    key: 'database',
+    group: 'dashboard',
+    label: '데이터베이스', // 업로드 자료 유무 · 판매처별 등록 상태와 막힌 사유 (2026-12-18 사용자)
+    icon: 'sections',
+    tone: 'primary',
+    path: '/database',
+    feature: FEATURE.RESEARCH,
+  },
+  {
     key: 'blacklist',
     group: 'dashboard',
     label: '블랙리스트', // 고객 귀책 취소·반품 반복 고객 (2026-12-01 사용자)
