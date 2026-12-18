@@ -236,7 +236,7 @@ export default function PriceNewPage() {
               </div>
               {form.priority !== '1' && (
                 <p className={own.hint}>
-                  차순위 링크는 현재 원가를 바꾸지 않아요. 옵션 이름은 1순위와 같게 적어 주세요
+                  차순위 링크는 현재 원가에 반영 안 됨 · 옵션 이름은 1순위와 같게 입력
                 </p>
               )}
             </div>{' '}

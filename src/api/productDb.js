@@ -54,7 +54,7 @@ const item = (p) => ({
 })
 
 export const getProductDb = async () => {
-  const data = await request('/product-db', { errorMsg: '데이터베이스를 불러오지 못했어요' })
+  const data = await request('/product-db', { errorMsg: '데이터베이스 불러오기 실패' })
   return {
     items: data.items.map(item),
     counts: data.counts,
@@ -66,7 +66,7 @@ export const getProductDb = async () => {
 
 export const getProductDbDetail = async (id) => {
   const { item: p } = await request(`/product-db/${id}`, {
-    errorMsg: '제품 자료를 불러오지 못했어요',
+    errorMsg: '제품 자료 불러오기 실패',
   })
   return {
     ...item(p),
@@ -119,4 +119,4 @@ export const getProductDbDetail = async (id) => {
 
 // 다시 맞추기 — 등록 장부 → DB · 상표 연결 · 최근 실매입가 (우리 DB 만 고친다)
 export const syncProductDb = () =>
-  request('/product-db/sync', { method: 'POST', errorMsg: '다시 맞추지 못했어요' })
+  request('/product-db/sync', { method: 'POST', errorMsg: '다시 맞추기 실패' })

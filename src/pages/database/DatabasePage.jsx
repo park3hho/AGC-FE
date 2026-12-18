@@ -256,7 +256,7 @@ export default function DatabasePage() {
         >
           {error && <p className={`form-error ${styles.msg}`}>{error}</p>}
           {data && filtered.length === 0 && (
-            <p className={styles.empty}>조건에 맞는 제품이 없어요</p>
+            <p className={styles.empty}>조건에 맞는 제품 없음</p>
           )}
 
           {rows.length > 0 && (
