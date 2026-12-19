@@ -84,6 +84,7 @@ export const EVENT_KIND = {
   changed: '변경',
   pccc_check: '통관부호 검증',
   code_issued: '자사 코드 발급',
+  bundled: '집운 묶음',
   purchase_created: '구매기록 등록',
   purchase_changed: '구매기록 수정',
   purchase_deleted: '구매기록 삭제',

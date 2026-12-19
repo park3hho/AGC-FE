@@ -1729,7 +1729,7 @@ export default function OrderReceivePage() {
                       <b>최근 기록</b>
                       <button
                         type="button"
-                        className={styles.pBtn}
+                        className={styles.recentMore}
                         onClick={() => setView('trace')}
                       >
                         전체 {detail.events.length}건 ›

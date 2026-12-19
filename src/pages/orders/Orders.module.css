@@ -1725,3 +1725,13 @@ small.ad_warning {
   justify-content: space-between;
   font-size: 12px;
 }
+
+.recentMore {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
