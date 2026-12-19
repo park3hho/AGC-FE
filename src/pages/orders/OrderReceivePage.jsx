@@ -23,6 +23,7 @@ import FilterBar from '@/components/common/FilterBar'
 import { CopyButton } from '@/components/common/MobileBits'
 import PageHeader from '@/components/common/PageHeader'
 import Pager from '@/components/common/Pager'
+import { useFitChildren } from '@/hooks/useFitChildren'
 import { useFitRows } from '@/hooks/useFitRows'
 import { useDevMode } from '@/hooks/useDevMode'
 import { useMobile } from '@/hooks/useMobile'
@@ -1076,6 +1077,7 @@ export default function OrderReceivePage() {
   const sideRef = useRef(null)
   const listSize = useFitRows(listRef, { fallback: 52 })
   const eventSize = useFitRows(sideRef, { fallback: 48 })
+  const recentRef = useRef(null) // 요약 › 최근 기록 (남는 높이만큼, 2026-12-19)
   const [alerts, setAlerts] = useState({ orders: [], claims: [] }) // 화면을 연 뒤 새로 생긴 주문·클레임 (알림)
   const [notifyPerm, setNotifyPerm] = useState(
     typeof Notification === 'undefined' ? 'unsupported' : Notification.permission,
@@ -1326,6 +1328,21 @@ export default function OrderReceivePage() {
   const visible = filtered.slice((curLp - 1) * listSize, curLp * listSize)
   const evPages = Math.max(1, Math.ceil((detail?.events.length || 0) / eventSize))
   const curEp = Math.min(ep, evPages)
+  // 기록 한 줄 — 기록 탭과 요약 › 최근 기록이 같이 쓴다
+  const eventRow = (e) => (
+    <EventRow
+      key={e.id}
+      event={e}
+      popOpen={popId === e.id}
+      onTogglePop={(open) => setPopId(open ? e.id : null)}
+      onPurchase={e.data?.purchase_id ? () => openPurchase(e.data.purchase_id) : undefined}
+      onJiyun={e.data?.jiyun_id ? () => openJiyun(e.data.jiyun_id) : undefined}
+      onDomestic={
+        e.data?.domestic_id ? () => navigate(`/domestic/${e.data.domestic_id}`) : undefined
+      }
+    />
+  )
+  useFitChildren(recentRef, [detail, view])
   const o = detail?.order
   const isUs = detail?.sourcing?.sourceCountry === 'US' || !!usBuys?.length // 미국(아마존) 직배송 (2026-12-19)
   const rf = detail?.receiverFull // 수취인 원본 (상세 전용)
@@ -1706,6 +1723,23 @@ export default function OrderReceivePage() {
                   onJiyun={o && o.stage !== 'cancelled' && !isUs ? openJiyun : undefined}
                   us={isUs ? usBuys || [] : null}
                 />
+                {detail.events.length > 0 && (
+                  <div className={styles.recent}>
+                    <div className={styles.recentHead}>
+                      <b>최근 기록</b>
+                      <button
+                        type="button"
+                        className={styles.pBtn}
+                        onClick={() => setView('trace')}
+                      >
+                        전체 {detail.events.length}건 ›
+                      </button>
+                    </div>
+                    <ol className={styles.events} ref={recentRef}>
+                      {detail.events.slice(0, 30).map(eventRow)}
+                    </ol>
+                  </div>
+                )}
               </div>
             )}
             {detail && o && view === 'money' && (
@@ -1853,23 +1887,7 @@ export default function OrderReceivePage() {
             )}
             {detail && view === 'trace' && (
               <ol className={styles.events} data-fit-list>
-                {detail.events.slice((curEp - 1) * eventSize, curEp * eventSize).map((e) => (
-                  <EventRow
-                    key={e.id}
-                    event={e}
-                    popOpen={popId === e.id}
-                    onTogglePop={(open) => setPopId(open ? e.id : null)}
-                    onPurchase={
-                      e.data?.purchase_id ? () => openPurchase(e.data.purchase_id) : undefined
-                    }
-                    onJiyun={e.data?.jiyun_id ? () => openJiyun(e.data.jiyun_id) : undefined}
-                    onDomestic={
-                      e.data?.domestic_id
-                        ? () => navigate(`/domestic/${e.data.domestic_id}`)
-                        : undefined
-                    }
-                  />
-                ))}
+                {detail.events.slice((curEp - 1) * eventSize, curEp * eventSize).map(eventRow)}
               </ol>
             )}
           </Section>

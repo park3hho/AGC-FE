@@ -1675,8 +1675,53 @@ small.ad_warning {
 }
 
 /* 비고 — 자동 기입 / 직접 기입 (2026-12-19) */
-.memo { border-top: 1px solid var(--line, #2a2f3a); padding: 8px 0 0; margin-top: 8px; font-size: 12px; }
-.memoHead { display: flex; gap: 8px; align-items: baseline; margin-bottom: 4px; }
-.memoAuto, .memoManual { display: flex; gap: 6px; align-items: flex-start; padding: 2px 0; line-height: 1.45; }
-.memoTag { flex: none; width: 28px; color: var(--text-weak, #8a93a3); text-decoration: underline; text-underline-offset: 3px; }
-.memoManual textarea { flex: 1; min-height: 38px; resize: vertical; font: inherit; background: transparent; color: inherit; border: 1px solid var(--line, #2a2f3a); border-radius: 2px; padding: 4px 6px; }
+.memo {
+  border-top: 1px solid var(--line, #2a2f3a);
+  padding: 8px 0 0;
+  margin-top: 8px;
+  font-size: 12px;
+}
+.memoHead {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin-bottom: 4px;
+}
+.memoAuto,
+.memoManual {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  padding: 2px 0;
+  line-height: 1.45;
+}
+.memoTag {
+  flex: none;
+  width: 28px;
+  color: var(--text-weak, #8a93a3);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.memoManual textarea {
+  flex: 1;
+  min-height: 38px;
+  resize: vertical;
+  font: inherit;
+  background: transparent;
+  color: inherit;
+  border: 1px solid var(--line, #2a2f3a);
+  border-radius: 2px;
+  padding: 4px 6px;
+}
+
+/* 요약 › 최근 기록 — 남는 높이만큼만, 잘린 줄 없이 (2026-12-19) */
+.recent {
+  min-height: 0;
+}
+.recentHead {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 12px;
+}
