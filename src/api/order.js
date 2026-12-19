@@ -59,6 +59,7 @@ const toOrder = (o) => ({
   claimAt: o.claim_at || null,
   claimReason: o.claim_reason || '', // 사람이 읽는 사유 — 예: 판매자 취소 · 재고연동오류
   memoManual: o.memo_manual || '', // 비고 · 직접 기입 (2026-12-19)
+  pcccInput: o.pccc_input ?? 0, // 통관부호 기입 방식 — 0 기입안됨 · 1 Auto · 2 Manual (2026-12-19)
   memoAuto: (o.memo_auto || []).map((m) => ({ key: m.key, text: m.text, at: m.at, by: m.by })), // 비고 · 자동 기입
   stage: o.stage,
   orderedAt: o.ordered_at,
@@ -288,4 +289,5 @@ export const saveOrderMemo = async (id, memoManual) => {
   })
   return toDetail(data)
 }
+
 

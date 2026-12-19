@@ -1768,6 +1768,7 @@ export default function OrderReceivePage() {
                     <StatusDot tone={PCCC_STATUS[o.pcccStatus].tone}>
                       {PCCC_STATUS[o.pcccStatus].label}
                     </StatusDot>
+                    <span className={styles.weak}>{['기입안됨', 'Auto', 'Manual'][o.pcccInput ?? 0]}</span>
                   </dd>
                   <dt>검증 결과</dt>
                   <dd>
@@ -1834,5 +1835,6 @@ export default function OrderReceivePage() {
     </main>
   )
 }
+
 
 
