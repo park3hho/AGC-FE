@@ -14,7 +14,7 @@
 }
 .row {
   display: grid;
-  grid-template-columns: 96px 90px 90px 70px minmax(0, 2fr) 90px minmax(0, 1fr);
+  grid-template-columns: 96px 90px 90px 60px 70px minmax(0, 2fr) 90px minmax(0, 1fr);
   gap: var(--space-3);
   align-items: start;
   padding: var(--space-2) var(--space-4);

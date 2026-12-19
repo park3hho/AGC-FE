@@ -118,6 +118,7 @@ export default function BlacklistPage() {
             <span role="columnheader">등록 시각</span>
             <span role="columnheader">고객</span>
             <span role="columnheader">상태</span>
+            <span role="columnheader">심각도</span>
             <span role="columnheader">취소·반품</span>
             <span role="columnheader">올라간 이유 (제품 · 마켓 · 사유 · 손실)</span>
             <span role="columnheader">손실 합계</span>
@@ -147,6 +148,19 @@ export default function BlacklistPage() {
                     ))}
                   </select>
                 </span>
+              </span>
+              <span role="cell" className={styles.stCell} title={data.severities?.[b.severity] || ''}>
+                <select
+                  value={b.severity}
+                  onChange={(e) => save(b.id, { severity: e.target.value })}
+                  aria-label="심각도 바꾸기"
+                >
+                  {Object.keys(data.severities || { 하: 1, 중: 1, 상: 1 }).map((k) => (
+                    <option key={k} value={k}>
+                      {k}
+                    </option>
+                  ))}
+                </select>
               </span>
               <span role="cell" className={`${styles.num} ${styles.ev}`}>
                 {b.events}회
