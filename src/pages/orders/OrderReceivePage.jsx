@@ -442,7 +442,6 @@ function TraceProgress({
 const burdenText = (a, market) => {
   const m = MARKETS[market]?.label || market
   if (!a.discount) return ''
-  if (market === '11st') return '부담 주체 미확인 (쿠폰·포인트 등)' // 11번가 원본엔 부담 주체가 없다 — 주문금액 − 결제금액 차액일 뿐 (2026-12-19)
   if (!a.discountSeller) return `${m} 부담`
   if (!a.discountMarket) return '판매자 부담'
   return `${m} ${a.discountMarket.toLocaleString('ko-KR')} · 판매자 ${a.discountSeller.toLocaleString('ko-KR')}`
@@ -1637,14 +1636,14 @@ export default function OrderReceivePage() {
                       ? '-'
                       : formatWon(it.totalPrice)}
                   <small
-                    className={it.amount?.discountSeller && it.market !== '11st' ? styles.sellerCut : styles.weak}
+                    className={it.amount?.discountSeller ? styles.sellerCut : styles.weak}
                     title={
                       it.amount?.discount > 0
                         ? `할인 ${minus(it.amount.discount)} · ${burdenText(it.amount, it.market)}`
                         : undefined
                     }
                   >
-                    {it.amount?.discount > 0 ? `${it.market === '11st' ? '차액' : '할인'} ${minus(it.amount.discount)}` : '\u00a0'}
+                    {it.amount?.discount > 0 ? `할인 ${minus(it.amount.discount)}` : '\u00a0'}
                   </small>
                 </span>
                 {(() => {
