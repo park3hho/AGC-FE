@@ -207,6 +207,52 @@ export const TRACE_STEP_HELP = {
     },
   },
 }
+// 미국(아마존) 직배송 주문의 진행 막대 (2026-12-19) — 중국 내 배송 · 배대지 입고 · 집운 국제 발송이 없다.
+//   아마존이 고객 주소·고객 통관부호로 바로 보냄 (playbooks/us-order-fulfillment.md 2절)
+export const TRACE_STEPS_US = [
+  { step: '신규 주문', stage: 'receive' },
+  { step: '확인', stage: 'receive' },
+  { step: '발주확인', stage: 'receive' },
+  { step: '아마존 구매', stage: 'process' },
+  { step: '아마존 배송', stage: 'process' },
+  { step: '통관', stage: 'process' },
+  { step: '국내 배송', stage: 'process' },
+  { step: '도착', stage: 'done' },
+  { step: '구매확정 · 정산', stage: 'done' },
+]
+// 미국 주문 칸 설명 — 같은 이름이면 TRACE_STEP_HELP 대신 이걸 씀다
+export const TRACE_STEP_HELP_US = {
+  '아마존 구매': {
+    text: '아마존에서 고객 주소·고객 통관부호로 샀음 (사업자 카드, 달러 결제). 상품값과 배송비를 한 번에 냄.',
+    who: 'auto',
+    now: {
+      text: '아마존 구매 전. 2시간 점검이 사고 기록(/ops/us-purchases). 카드 인증·금액 초과면 보고.',
+      who: 'auto',
+    },
+  },
+  '아마존 배송': {
+    text: '아마존이 미국에서 출고해 항공으로 한국에 오는 중. 주문 하나가 여러 상자로 나뉜 수 있음.',
+    who: 'wait',
+    now: { text: '아마존 출고 대기. 도착 예정일은 금액 탭 구매 줄에 표시.', who: 'wait' },
+  },
+  통관: {
+    text: '한국에서 수입 통관 끝. 통관 전에 수입식품 구매대행 수입신고 필요 (유니패스).',
+    who: 'wait',
+    now: {
+      text: '항공으로 오는 중이거나 통관 대기. B/L(운송장) 나오면 수입신고 먼저.',
+      who: 'me',
+    },
+  },
+  '국내 배송': {
+    text: '국내 택배 송장을 마켓에 넣음.',
+    who: 'me',
+    now: {
+      text: '송장 대기. 아마존 운송장이 국내 조회되는 번호면 마켓 발송처리 (구매 담당).',
+      who: 'me',
+    },
+  },
+}
+
 export const TRACE_WHO = {
   auto: { label: '자동', hint: '30분 점검이 알아서 해요' },
   me: { label: '내가 할 일', hint: '사람이 해야 넘어가요' },

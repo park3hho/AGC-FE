@@ -6,8 +6,10 @@ import { autoDecideText } from '@/utils/nextAction'
 import { formatWon } from '@/utils/pricing'
 import styles from './Orders.module.css'
 
-// 판매 › 주문 접수 › 금액 — 들어온 돈(판매가 · 할인 · 고객 결제 · 수수료 · 정산)과 나간 돈(타오바오 구매 · 집운 배송비) · 이익 (2026-10-29)
-//   빠진 돈 줄(할인 · 수수료 · 타오바오 구매 · 집운 배송비)을 누르면 아래에 증빙이 펼쳐진다 — 파일은 새 탭에서 열림, 그 자리에서 올리기
+// 판매 › 주문 접수 › 금액 — 들어온 돈(판매가 · 할인 · 고객 결제 · 수수료 · 정산)과 나간 돈(구매 · 운임비) · 이익 (2026-10-29)
+//   나간 돈은 구매처와 상관없이 구매 · 운임비 두 줄 (2026-12-19). 타오바오는 구매(타오바오 결제)와 운임비(집운 결제) 시점이 달라 따로 채워지고,
+//   미국 아마존은 한 번에 결제하므로 us_purchase 기록의 상품값(+세금) · 배송비 달러를 바로 원화로 (달러 × 오늘 환율 × 1.015 카드 보정, 추정)
+//   빠진 돈 줄(할인 · 수수료 · 구매 · 운임비)을 누르면 아래에 증빙이 펼쳐진다 — 파일은 새 탭에서 열림, 그 자리에서 올리기
 //   원화가 확정되지 않은 비용은 위안 × 오늘 환율로 추정하고 '(추정)' 을 붙인다
 
 const won = (n) => (n == null ? '-' : n.toLocaleString('ko-KR'))
@@ -44,6 +46,26 @@ export function costKrw(cny, { chargedKrw, chargedStatus, payCurrency, payAmount
       how: `¥${cny} × ${Number(fx).toFixed(2)}`,
     }
   return { krw: null, est: true, how: '금액 없음' }
+}
+
+// 미국(아마존) 달러 1건의 원화 — 카드 청구 확정 전이라 달러 × 오늘 환율 × 1.015 (playbooks/us-order-fulfillment.md 4절)
+const CARD_FX = 1.015
+const usd = (n) => `${Number(n).toFixed(2)}`
+export function usdKrw(amount, fxUsd) {
+  if (amount == null) return { krw: null, est: true, how: '금액 없음' }
+  if (!fxUsd) return { krw: null, est: true, how: `${usd(amount)} · 환율 없음` }
+  return {
+    krw: Math.round(Number(amount) * Number(fxUsd) * CARD_FX),
+    est: true,
+    how: `${usd(amount)} × ${Number(fxUsd).toFixed(1)} × ${CARD_FX}`,
+  }
+}
+// 아마존 주문 1건 → 구매(상품값 + 세금) · 운임비(배송비) 달러. 상품값이 비었으면 합계 − 배송비
+function usSplit(u) {
+  const ship = u.shipUsd ?? null
+  const item = u.itemUsd != null ? u.itemUsd : u.totalUsd != null ? u.totalUsd - (ship || 0) : null
+  const buy = item == null ? null : Math.round((item + (u.taxUsd || 0)) * 100) / 100
+  return { buy, ship }
 }
 
 function Docs({ docs }) {
@@ -119,6 +141,9 @@ export default function OrderMoney({
   jiyuns, // 이 주문의 집운 기록 [] | null
   docs, // 이 주문의 증빙 []
   fx, // string|number: 오늘 1위안 원화 (추정용)
+  fxUsd, // string|number: 오늘 1달러 원화 (미국 구매 환산)
+  usPurchases, // 이 주문의 미국 구매(아마존) [] | null(불러오는 중)
+  us, // boolean: 미국(아마존) 직배송 주문 — 구매 · 운임비를 아마존 기록 한 건에서
   onUpload, // async (file, { kind, purchaseId?, jiyunId? }) => void
   onShowRaw, // () => void: 마켓 원본 보기
   onPurchase, // (id?) => void: 구매기록 열기
@@ -146,15 +171,35 @@ export default function OrderMoney({
     .filter((p) => p.refundStatus !== 'success')
     .map((p) => ({ p, c: costKrw(p.paidCny, p, fx) }))
   const jList = (jiyuns || []).map((j) => ({ j, c: costKrw(j.feeCny, j, fx) }))
-  const sum = (list) => list.reduce((s, x) => s + (x.c.krw || 0), 0)
-  const pKrw = pList.length ? sum(pList) : null
-  const jKrw = jList.length ? sum(jList) : null
-  const pEst = pList.some((x) => x.c.est)
-  const jEst = jList.some((x) => x.c.est)
+  // 미국(아마존) — 한 번 결제에 상품값 · 배송비가 같이 있다
+  const uList = (usPurchases || [])
+    .filter((u) => u.status !== 'cancelled')
+    .map((u) => {
+      const s = usSplit(u)
+      return { u, s, buy: usdKrw(s.buy, fxUsd), ship: usdKrw(s.ship, fxUsd) }
+    })
+  const sum = (list, f = (x) => x.c) => list.reduce((t, x) => t + (f(x).krw || 0), 0)
+  const buyList = us ? uList.filter((x) => x.s.buy != null) : pList
+  const shipList = us ? uList.filter((x) => x.s.ship != null) : jList
+  const pKrw = !buyList.length ? null : us ? sum(buyList, (x) => x.buy) : sum(pList)
+  const jKrw = !shipList.length ? null : us ? sum(shipList, (x) => x.ship) : sum(jList)
+  const pEst = us ? buyList.length > 0 : pList.some((x) => x.c.est)
+  const jEst = us ? shipList.length > 0 : jList.some((x) => x.c.est)
+  const buyNote = us
+    ? buyList.map((x) => x.buy.how).join(' · ')
+    : pList.map((x) => x.c.how).join(' · ')
+  const shipNote = us
+    ? shipList.map((x) => x.ship.how).join(' · ')
+    : jList.length
+      ? jList.map((x) => x.c.how).join(' · ')
+      : '집운 창고 입고 뒤 결제'
+  const pLoading = us ? usPurchases == null : purchases == null
+  const jLoading = us ? usPurchases == null : jiyuns == null
+  const where = us ? '아마존' : '타오바오'
   const settle = a ? a.settlement : (o.totalPrice ?? null)
   const profit = cancelled || settle == null ? null : settle - (pKrw || 0) - (jKrw || 0)
   const profitEst = a?.estimated || pEst || jEst || jKrw == null
-  const missing = [!pList.length && '타오바오 구매', !jList.length && '집운 배송비'].filter(Boolean)
+  const missing = [pKrw == null && '구매', jKrw == null && '운임비'].filter(Boolean)
 
   return (
     <MoneyWrap
@@ -295,75 +340,123 @@ export default function OrderMoney({
           k="purchase"
           open={open === 'purchase'}
           onToggle={setOpen}
-          label={`타오바오 구매${pEst ? '(추정)' : ''}`}
-          value={purchases == null ? '…' : pList.length ? minus(pKrw) : '아직 없음'}
-          note={pList.map((x) => x.c.how).join(' · ')}
+          label={`구매${pEst ? '(추정)' : ''}`}
+          value={pLoading ? '…' : pKrw != null ? minus(pKrw) : '아직 없음'}
+          note={buyNote ? `${where} · ${buyNote}` : where}
         >
-          {!pList.length && <p className={styles.evNone}>아직 타오바오 구매기록이 없어요.</p>}
-          {pList.map(({ p, c }) => (
-            <div key={p.id} className={styles.evItem}>
-              <div className={styles.evMeta}>
-                <b>{p.taobaoOrderNo}</b>
-                <span>
-                  {p.paidCny ? `실결제 ¥${p.paidCny}` : ''}
-                  {p.payAmount ? ` · 결제창 ${p.payCurrency} ${p.payAmount}` : ''}
-                  {` · ${c.krw == null ? '-' : won(c.krw) + '원'} (${c.how})`}
-                </span>
-              </div>
-              <Docs
-                docs={docsOf((d) => d.purchaseId === p.id || (d.kind === 'card' && !d.jiyunId))}
-              />
+          {us ? (
+            <>
+              {!uList.length && <p className={styles.evNone}>아직 아마존 구매 기록 없음.</p>}
+              {uList.map(({ u, s, buy }) => (
+                <div key={u.id} className={styles.evItem}>
+                  <div className={styles.evMeta}>
+                    <b>{u.platformOrderNo}</b>
+                    <span>
+                      {u.itemUsd != null ? `상품 ${usd(u.itemUsd)}` : ''}
+                      {u.taxUsd ? ` · 세금 ${usd(u.taxUsd)}` : ''}
+                      {u.totalUsd != null ? ` · 결제 합계 ${usd(u.totalUsd)}` : ''}
+                      {s.buy != null &&
+                        ` · ${buy.krw == null ? '-' : won(buy.krw) + '원'} (${buy.how})`}
+                      {u.eta ? ` · 도착 예정 ${u.eta}` : ''}
+                    </span>
+                  </div>
+                </div>
+              ))}
+              <Docs docs={docsOf((d) => d.kind === 'card' && !d.purchaseId && !d.jiyunId)} />
               <div className={styles.evActs}>
-                <button
-                  type="button"
-                  className="btn-secondary btn-sm"
-                  onClick={() => onPurchase(p.id)}
-                >
-                  구매기록 보기
-                </button>
-                <UploadButton
-                  busy={busy === `p${p.id}`}
-                  onFile={up(`p${p.id}`, { kind: 'purchase', purchaseId: p.id })}
-                />
+                <UploadButton busy={busy === 'us'} onFile={up('us', { kind: 'card' })} />
               </div>
-            </div>
-          ))}
+            </>
+          ) : (
+            <>
+              {!pList.length && <p className={styles.evNone}>아직 타오바오 구매기록 없음.</p>}
+              {pList.map(({ p, c }) => (
+                <div key={p.id} className={styles.evItem}>
+                  <div className={styles.evMeta}>
+                    <b>{p.taobaoOrderNo}</b>
+                    <span>
+                      {p.paidCny ? `실결제 ¥${p.paidCny}` : ''}
+                      {p.payAmount ? ` · 결제창 ${p.payCurrency} ${p.payAmount}` : ''}
+                      {` · ${c.krw == null ? '-' : won(c.krw) + '원'} (${c.how})`}
+                    </span>
+                  </div>
+                  <Docs
+                    docs={docsOf((d) => d.purchaseId === p.id || (d.kind === 'card' && !d.jiyunId))}
+                  />
+                  <div className={styles.evActs}>
+                    <button
+                      type="button"
+                      className="btn-secondary btn-sm"
+                      onClick={() => onPurchase(p.id)}
+                    >
+                      구매기록 보기
+                    </button>
+                    <UploadButton
+                      busy={busy === `p${p.id}`}
+                      onFile={up(`p${p.id}`, { kind: 'purchase', purchaseId: p.id })}
+                    />
+                  </div>
+                </div>
+              ))}
+            </>
+          )}
         </CutRow>
         <CutRow
           k="jiyun"
           open={open === 'jiyun'}
           onToggle={setOpen}
-          label={`집운 배송비${jEst ? '(추정)' : ''}`}
-          value={jiyuns == null ? '…' : jList.length ? minus(jKrw) : '아직 없음'}
-          note={jList.map((x) => x.c.how).join(' · ')}
+          label={`운임비${jEst ? '(추정)' : ''}`}
+          value={jLoading ? '…' : jKrw != null ? minus(jKrw) : '아직 없음'}
+          note={us ? `아마존 배송비${shipNote ? ` · ${shipNote}` : ''}` : `집운 · ${shipNote}`}
         >
-          {!jList.length && <p className={styles.evNone}>아직 집운 배송 요청 기록이 없어요.</p>}
-          {jList.map(({ j, c }) => (
-            <div key={j.id} className={styles.evItem}>
-              <div className={styles.evMeta}>
-                <b>{j.jiyunNo}</b>
-                <span>
-                  {j.weightKg ? `${j.weightKg}kg · ` : ''}
-                  {j.feeCny ? `¥${j.feeCny}` : ''}
-                  {` · ${c.krw == null ? '-' : won(c.krw) + '원'} (${c.how})`}
-                </span>
-              </div>
-              <Docs docs={docsOf((d) => d.jiyunId === j.id)} />
-              <div className={styles.evActs}>
-                <button
-                  type="button"
-                  className="btn-secondary btn-sm"
-                  onClick={() => onJiyun(j.id)}
-                >
-                  집운 기록 보기
-                </button>
-                <UploadButton
-                  busy={busy === `j${j.id}`}
-                  onFile={up(`j${j.id}`, { kind: 'jiyun', jiyunId: j.id })}
-                />
-              </div>
-            </div>
-          ))}
+          {us ? (
+            <>
+              {!shipList.length && <p className={styles.evNone}>아마존 배송비 기록 없음.</p>}
+              {shipList.map(({ u, s, ship }) => (
+                <div key={u.id} className={styles.evItem}>
+                  <div className={styles.evMeta}>
+                    <b>{u.platformOrderNo}</b>
+                    <span>
+                      {`한국행 배송비 ${usd(s.ship)} · ${ship.krw == null ? '-' : won(ship.krw) + '원'} (${ship.how})`}
+                    </span>
+                  </div>
+                </div>
+              ))}
+              <p className={styles.evNone}>구매와 같은 아마존 결제 한 건. 증빙은 구매 줄에.</p>
+            </>
+          ) : (
+            <>
+              {!jList.length && (
+                <p className={styles.evNone}>아직 집운 결제 기록 없음 (창고 입고 뒤 결제).</p>
+              )}
+              {jList.map(({ j, c }) => (
+                <div key={j.id} className={styles.evItem}>
+                  <div className={styles.evMeta}>
+                    <b>{j.jiyunNo}</b>
+                    <span>
+                      {j.weightKg ? `${j.weightKg}kg · ` : ''}
+                      {j.feeCny ? `¥${j.feeCny}` : ''}
+                      {` · ${c.krw == null ? '-' : won(c.krw) + '원'} (${c.how})`}
+                    </span>
+                  </div>
+                  <Docs docs={docsOf((d) => d.jiyunId === j.id)} />
+                  <div className={styles.evActs}>
+                    <button
+                      type="button"
+                      className="btn-secondary btn-sm"
+                      onClick={() => onJiyun(j.id)}
+                    >
+                      집운 기록 보기
+                    </button>
+                    <UploadButton
+                      busy={busy === `j${j.id}`}
+                      onFile={up(`j${j.id}`, { kind: 'jiyun', jiyunId: j.id })}
+                    />
+                  </div>
+                </div>
+              ))}
+            </>
+          )}
         </CutRow>
         <div
           className={`${styles.mRow} ${styles.mTotal} ${profit != null && profit < 0 ? styles.mLoss : ''}`}

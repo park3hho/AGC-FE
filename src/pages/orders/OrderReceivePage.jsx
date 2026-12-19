@@ -17,6 +17,7 @@ import { getExchangeRate } from '@/api/exchangeRate'
 import { getJiyunList } from '@/api/jiyun'
 import { getOrderDocuments, uploadOrderDocument } from '@/api/orderDocument'
 import { getPurchases } from '@/api/taobaoPurchase'
+import { getUsPurchases } from '@/api/usPurchase'
 import BottomSheet, { SheetItem } from '@/components/common/BottomSheet'
 import FilterBar from '@/components/common/FilterBar'
 import { CopyButton } from '@/components/common/MobileBits'
@@ -31,6 +32,7 @@ import {
   SETTLE_STAGES,
   settleRemain,
   STEPS6,
+  STEPS6_US,
   stepsDone,
 } from '@/utils/nextAction'
 import { collectMode, diffLines, eventTitle } from '@/utils/orderEvent'
@@ -54,7 +56,9 @@ import {
   TRACE_SOURCE,
   TRACE_STAGE,
   TRACE_STEPS,
+  TRACE_STEPS_US,
   TRACE_STEP_HELP,
+  TRACE_STEP_HELP_US,
   TRACE_WHO,
   PCCC_STATUS,
   VIA,
@@ -233,6 +237,7 @@ function deadRecords(events) {
 
 // 타오바오 구매 쪽 세부 단계 — 누르면 구매 기록(추가·수정) 화면으로
 const PURCHASE_STEPS = ['타오바오 구매', '중국 내 배송', '배대지 입고']
+const TRACE_STEPS_CN = TRACE_STEPS // 타오바오 · 집운 흐름 (진행 막대는 미국이면 TRACE_STEPS_US)
 
 // 진행 막대 칸 설명 (마우스 올리면 바로) — 단계 · 상태 · 무슨 일인지 · 누가 하는지 · 최근 기록
 const TIP_STATE = {
@@ -241,8 +246,8 @@ const TIP_STATE = {
   skip: { label: '지나감 (기록 없음)', tone: 'neutral' },
   todo: { label: '아직', tone: 'neutral' },
 }
-function StepTip({ x, y, step, state, at, lastEvent, clickable }) {
-  const base = TRACE_STEP_HELP[step.step]
+function StepTip({ x, y, step, state, at, lastEvent, clickable, us }) {
+  const base = (us && TRACE_STEP_HELP_US[step.step]) || TRACE_STEP_HELP[step.step]
   // 지금 이 단계(아직 안 일어남) = 이 단계를 기다리는 중 — 설명·누가 하는지가 다르다
   const help = state === 'now' || state === 'todo' ? base?.now || base : base
   const who = help && TRACE_WHO[help.who]
@@ -285,7 +290,9 @@ function TraceProgress({
   hasPurchase, // boolean: 이미 기록한 타오바오 구매가 있는지
   onJiyun, // function?: 집운 기록 열기 — 국제 발송 칸
   hasJiyun, // boolean: 이미 적은 집운 기록이 있는지
+  us, // Array|null: 미국(아마존) 주문이면 구매 기록 배열 — 미국 단계(아마존 구매 · 아마존 배송)로 (2026-12-19)
 }) {
+  const TRACE_STEPS = us ? TRACE_STEPS_US : TRACE_STEPS_CN
   const first = {}
   const last = {} // 단계마다 가장 최근 기록 — 마우스 올렸을 때 '최근 기록'으로 보여 준다
   const isDead = deadRecords(events)
@@ -296,6 +303,12 @@ function TraceProgress({
     const t = occurredOf(e)
     if (!first[s] || t < first[s]) first[s] = t
     if (!last[s] || t > occurredOf(last[s])) last[s] = e
+  }
+  // 미국 구매 기록이 있으면 '아마존 구매' 칸은 구매 시각으로 (추적 기록이 없던 예전 기록도)
+  for (const u of us || []) {
+    if (u.status === 'cancelled' || !u.purchasedAt) continue
+    if (!first['아마존 구매'] || u.purchasedAt < first['아마존 구매'])
+      first['아마존 구매'] = u.purchasedAt
   }
   // 칸 설명 — 마우스를 올리거나 키보드로 고르면 바로 뜬다 (title 기본 툴팁은 늦고 작아서, 2026-11-08)
   const [tip, setTip] = useState(null) // { i, x, y }
@@ -378,6 +391,7 @@ function TraceProgress({
               (PURCHASE_STEPS.includes(TRACE_STEPS[tip.i].step) && !!onPurchase) ||
               (TRACE_STEPS[tip.i].step === '국제 발송' && !!onJiyun)
             }
+            us={!!us}
           />,
           document.body,
         )}
@@ -603,8 +617,10 @@ function MobileOrderDetail({
   detail, // getOrder 결과
   purchases, // 타오바오 구매 (null = 불러오는 중)
   jiyuns, // 집운 기록
+  usPurchases, // 미국 구매(아마존) 기록 (null = 불러오는 중, 2026-12-19)
   docs,
   fx,
+  fxUsd,
   busy,
   error,
   onConfirm,
@@ -634,7 +650,8 @@ function MobileOrderDetail({
   const o = detail.order
   const rf = detail.receiverFull
   const src = detail.sourcing
-  const extra = purchases && jiyuns ? { purchases, jiyuns } : undefined
+  const extra = purchases && jiyuns ? { purchases, jiyuns, usPurchases } : undefined
+  const isUs = src?.sourceCountry === 'US' || !!usPurchases?.length // 미국(아마존) 직배송 — 진행 칸 · 금액이 다름
   const next = nextAction(o, { ...(extra || {}), sourcePlatform: src?.sourcePlatform }) // 구매처별 문구 (2026-12-13)
   const done = stepsDone(o, extra)
   const pc = PCCC_STATUS[o.pcccStatus] || PCCC_STATUS.pending
@@ -687,7 +704,7 @@ function MobileOrderDetail({
           <b>{o.productName}</b>
         </div>
         <ol className={styles.m6} aria-label={`진행 ${done}/6`}>
-          {STEPS6.map((s, i) => (
+          {(isUs ? STEPS6_US : STEPS6).map((s, i) => (
             <li key={s} className={i < done ? styles.m6On : i === done ? styles.m6Now : ''}>
               <i />
               <span>{s}</span>
@@ -937,6 +954,9 @@ function MobileOrderDetail({
             jiyuns={jiyuns}
             docs={docs}
             fx={fx}
+            fxUsd={fxUsd}
+            usPurchases={usPurchases}
+            us={isUs}
             onUpload={onUpload}
             onShowRaw={() => devMode && setTab('raw')}
             onPurchase={onPurchase}
@@ -1034,6 +1054,8 @@ export default function OrderReceivePage() {
   const [jiyuns, setJiyuns] = useState(null) // 고른 주문의 집운 기록 // 고른 주문의 타오바오 구매
   const [docs, setDocs] = useState([]) // 고른 주문의 증빙 파일 (금액 섹션)
   const [fx, setFx] = useState(null) // 오늘 1위안 원화 — 원가 추정용
+  const [fxUsd, setFxUsd] = useState(null) // 오늘 1달러 원화 — 미국(아마존) 구매 · 운임비 환산 (2026-12-19)
+  const [usBuys, setUsBuys] = useState(null) // 고른 주문의 미국 구매(아마존) 기록
   const [data, setData] = useState(null) // { items, total, pcccCounts, lastRuns, pollMinutes }
   const [detail, setDetail] = useState(null) // { order, events }
   const [error, setError] = useState('')
@@ -1084,6 +1106,7 @@ export default function OrderReceivePage() {
       setDetail(null)
       setPurchases(null)
       setJiyuns(null)
+      setUsBuys(null)
       setDocs([])
       return
     }
@@ -1100,11 +1123,18 @@ export default function OrderReceivePage() {
     getJiyunList({ orderId: selected })
       .then(setJiyuns)
       .catch((err) => setError(err.message))
+    setUsBuys(null)
+    getUsPurchases({ orderId: selected })
+      .then(setUsBuys)
+      .catch(() => setUsBuys([]))
   }, [selected])
 
   useEffect(() => {
     getExchangeRate()
-      .then((r) => setFx(r.current.cnyKrw))
+      .then((r) => {
+        setFx(r.current.cnyKrw)
+        setFxUsd(r.current.usdKrw)
+      })
       .catch(() => {})
   }, [])
 
@@ -1289,6 +1319,7 @@ export default function OrderReceivePage() {
   const evPages = Math.max(1, Math.ceil((detail?.events.length || 0) / eventSize))
   const curEp = Math.min(ep, evPages)
   const o = detail?.order
+  const isUs = detail?.sourcing?.sourceCountry === 'US' || !!usBuys?.length // 미국(아마존) 직배송 (2026-12-19)
   const rf = detail?.receiverFull // 수취인 원본 (상세 전용)
 
   // 타오바오 구매 기록 열기 — id 를 주면 그 구매, 아니면 이 주문의 마지막 구매 (없으면 새로)
@@ -1312,6 +1343,8 @@ export default function OrderReceivePage() {
         jiyuns={jiyuns}
         docs={docs}
         fx={fx}
+        fxUsd={fxUsd}
+        usPurchases={usBuys}
         busy={busy}
         error={error}
         onConfirm={confirm}
@@ -1666,7 +1699,8 @@ export default function OrderReceivePage() {
                   hasPurchase={!!purchases?.length}
                   onPurchase={o && o.stage !== 'cancelled' ? openPurchase : undefined}
                   hasJiyun={!!jiyuns?.length}
-                  onJiyun={o && o.stage !== 'cancelled' ? openJiyun : undefined}
+                  onJiyun={o && o.stage !== 'cancelled' && !isUs ? openJiyun : undefined}
+                  us={isUs ? usBuys || [] : null}
                 />
               </div>
             )}
@@ -1678,6 +1712,9 @@ export default function OrderReceivePage() {
                 jiyuns={jiyuns}
                 docs={docs}
                 fx={fx}
+                fxUsd={fxUsd}
+                usPurchases={usBuys}
+                us={isUs}
                 onUpload={uploadDoc}
                 onShowRaw={() => setView('raw')}
                 onPurchase={openPurchase}
@@ -1768,7 +1805,9 @@ export default function OrderReceivePage() {
                     <StatusDot tone={PCCC_STATUS[o.pcccStatus].tone}>
                       {PCCC_STATUS[o.pcccStatus].label}
                     </StatusDot>
-                    <span className={styles.weak}>{['기입안됨', 'Auto', 'Manual'][o.pcccInput ?? 0]}</span>
+                    <span className={styles.weak}>
+                      {['기입안됨', 'Auto', 'Manual'][o.pcccInput ?? 0]}
+                    </span>
                   </dd>
                   <dt>검증 결과</dt>
                   <dd>
@@ -1835,6 +1874,3 @@ export default function OrderReceivePage() {
     </main>
   )
 }
-
-
-

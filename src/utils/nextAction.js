@@ -32,7 +32,12 @@ export const NEXT = {
   },
   delivered: { label: '배송 완료 표시', tone: 'primary', group: 'delivered', kind: 'todo' },
   // 수입식품 구매대행 수입신고 (2026-11-11) — 집운 출고 · B/L 있음 · 통관 전인데 신고서 없음
-  decl: { label: '수입신고 내기 — 통관 전에 유니패스', tone: 'danger', group: 'decl', kind: 'todo' },
+  decl: {
+    label: '수입신고 내기 — 통관 전에 유니패스',
+    tone: 'danger',
+    group: 'decl',
+    kind: 'todo',
+  },
   // 기다리는 중
   // 집운 묶음 (2026-11-11) — 같은 고객 주문 상자가 다 들어와야 집운 결제. 하나만 와도 결제하지 않게
   bundle_wait: {
@@ -60,6 +65,14 @@ export const NEXT = {
     group: 'wait_ship',
     kind: 'wait',
   },
+  // 미국(아마존) 직배송 (2026-12-19) — 판매처 발송 · 창고 입고 · 집운 결제 단계가 없다
+  us_ship: { label: '아마존 발송 기다리는 중', tone: 'neutral', group: 'wait_ship', kind: 'wait' },
+  us_transit: {
+    label: '아마존 배송 중 — 통관 전 수입신고 · 송장 나오면 마켓 발송처리',
+    tone: 'neutral',
+    group: 'wait_ship',
+    kind: 'wait',
+  },
   // 할 일 없음
   // group 'domestic' — 홈 › 진행 중에 '국내 배송 중' 묶음으로 보이게 (2026-11-04 사용자 요청)
   shipping: { label: '배송 중 — 할 일 없음', tone: 'neutral', group: 'domestic', kind: 'none' },
@@ -72,9 +85,19 @@ export const NEXT = {
   },
   // 정산 단계 (2026-11-11) — 구매확정 → (쿠팡) 정산 70% → 정산완료. BE order.settle.stage
   decided: { label: '구매확정 · 정산 대기', tone: 'success', group: 'wait_settle', kind: 'wait' },
-  settle_70: { label: '정산 70% 받음 · 30% 대기', tone: 'success', group: 'wait_final', kind: 'wait' },
+  settle_70: {
+    label: '정산 70% 받음 · 30% 대기',
+    tone: 'success',
+    group: 'wait_final',
+    kind: 'wait',
+  },
   // 쿠팡 빠른정산 (2026-12-12) — 시작일 이후 구매확정분은 구매확정 다음 날부터 90% 입금 예상(단정 아님) · 나머지 10%는 마지막 지급일
-  settle_90: { label: '정산 90% 입금 예상 · 잔액 10% 대기', tone: 'success', group: 'wait_fast', kind: 'wait' },
+  settle_90: {
+    label: '정산 90% 입금 예상 · 잔액 10% 대기',
+    tone: 'success',
+    group: 'wait_fast',
+    kind: 'wait',
+  },
   settled: { label: '정산완료', tone: 'success', group: null, kind: 'none' },
 }
 
@@ -84,7 +107,11 @@ export const NEXT_GROUPS = [
   { key: 'confirm', label: '새 주문 발주확인', sub: '배송지·통관부호 보고 마켓에 확인 보내기' },
   { key: 'purchase', label: '타오바오 구매 기록하기', sub: '발주확인 끝, 구매기록 없음' },
   { key: 'ship', label: '집운 결제', sub: '창고에 들어온 소포를 고객별로 결제 (앱이나 PC)' },
-  { key: 'decl', label: '수입신고', sub: '통관 전에 유니패스 신고 (30분 점검이 냄 · 못 내면 시정명령)' },
+  {
+    key: 'decl',
+    label: '수입신고',
+    sub: '통관 전에 유니패스 신고 (30분 점검이 냄 · 못 내면 시정명령)',
+  },
   { key: 'delivered', label: '자사몰 배송 완료 표시', sub: '고객이 받은 주문을 배송 완료로' },
 ]
 
@@ -117,7 +144,11 @@ export const WAIT_GROUPS = [
     label: '쿠팡 정산 90% 입금 예상 · 잔액 10% 대기',
     sub: '90%는 구매확정 다음 날 입금 예상(쿠팡 API 로 확인 불가) · 나머지 10%는 마지막 지급일에 들어옴',
   },
-  { key: 'wait_final', label: '쿠팡 30% 유보 대기', sub: '70%는 받음 · 나머지 30% 지급예정일에 들어옴' },
+  {
+    key: 'wait_final',
+    label: '쿠팡 30% 유보 대기',
+    sub: '70%는 받음 · 나머지 30% 지급예정일에 들어옴',
+  },
 ]
 
 // 완료 주문의 정산 단계 (배송완료 · 구매확정 · 70% · 90% · 완료, 서로 겹치지 않음) — 주문 › 완료 탭 걸러보기 · 홈 받을 돈 (2026-11-11)
@@ -141,7 +172,8 @@ export function settleRemain(o) {
   const amt = o?.settle?.amount ?? o?.amount?.settlement ?? 0
   if (o?.settle?.stage === 'paid') return 0
   if (o?.settle?.stage === 'paid70') return Math.round(amt * 0.3)
-  if (o?.settle?.stage === 'paid90') return o.settle.fast90?.balance ?? amt - Math.floor((amt * 90) / 100)
+  if (o?.settle?.stage === 'paid90')
+    return o.settle.fast90?.balance ?? amt - Math.floor((amt * 90) / 100)
   return amt
 }
 export function settleText(o) {
@@ -178,9 +210,22 @@ export function trackingText(order, { jiyuns } = {}) {
   return no ? `${courier || '택배'} ${no}` : ''
 }
 
-// 진행 상태 — { confirmed, purchase, shipped, arrived, jiyun, dispatched, tracking }
-export function orderState(order, { purchases, jiyuns } = {}) {
+// 진행 상태 — { confirmed, purchase, shipped, arrived, jiyun, dispatched, tracking, us? }
+//   us = 미국 구매(아마존) 상태 ordered · shipped · delivered (usPurchases 또는 목록 progress.us, 2026-12-19)
+export function orderState(order, { purchases, jiyuns, usPurchases } = {}) {
   const st = { confirmed: !!order.confirmed }
+  const usLive = (usPurchases || []).filter((u) => u.status !== 'cancelled')
+  const us = usLive.length
+    ? ['delivered', 'shipped', 'ordered'].find((s) => usLive.some((u) => u.status === s)) ||
+      'ordered'
+    : order.progress?.us
+  if (us && !(jiyuns || []).some((j) => j.status !== 'cancelled')) {
+    st.us = us
+    st.purchase = true
+    st.shipped = us !== 'ordered'
+    st.tracking = !!order.progress?.tracking
+    return st
+  }
   if (purchases) {
     const live = purchases.filter((p) => p.cnStatus !== 'cancelled')
     st.purchase = live.length > 0
@@ -197,9 +242,14 @@ export function orderState(order, { purchases, jiyuns } = {}) {
     st.jiyun = live.length > 0
     // 창고에 들어온 소포 중 어느 집운에도 안 묶인 것 (상자를 나눠 보낸 주문의 두 번째 상자) (2026-11-11)
     if (purchases && st.jiyun) {
-      const paid = new Set(live.flatMap((j) => j.packages || []).map((x) => String(x).trim().toUpperCase()))
+      const paid = new Set(
+        live.flatMap((j) => j.packages || []).map((x) => String(x).trim().toUpperCase()),
+      )
       st.jiyunPending = purchases.some(
-        (p) => p.cnStatus === 'arrived' && p.cnTrackingNo && !paid.has(p.cnTrackingNo.trim().toUpperCase()),
+        (p) =>
+          p.cnStatus === 'arrived' &&
+          p.cnTrackingNo &&
+          !paid.has(p.cnTrackingNo.trim().toUpperCase()),
       )
     }
     st.dispatched = live.some((j) => j.status === 'dispatched')
@@ -227,16 +277,23 @@ export function nextAction(order, extra) {
     if (st === 'paid') return { ...pick('settled'), info: settleText(order) }
     if (st === 'paid70') return { ...pick('settle_70'), info: settleText(order) }
     if (st === 'paid90') return { ...pick('settle_90'), info: settleText(order) }
-    if (st === 'decided' || (!st && isPurchaseDecided(order))) return { ...pick('decided'), info: settleText(order) }
+    if (st === 'decided' || (!st && isPurchaseDecided(order)))
+      return { ...pick('decided'), info: settleText(order) }
     return pick('decide_wait')
   }
   if (['mismatch', 'missing'].includes(order.pcccStatus)) return pick('pccc')
   if (!order.confirmed) return pick('confirm')
   const st = orderState(order, extra)
   // 구매 기록 문구는 상품 구매 플랫폼에 맞춤 (아마존 구매 기록 등, 흐름은 같음 — 2026-12-13). 모르면 타오바오 (기존)
+  if (st.us) {
+    if (st.tracking) return { ...pick('shipping'), info: trackingText(order, extra) }
+    return pick(st.us === 'ordered' ? 'us_ship' : 'us_transit')
+  }
   if (!st.purchase) {
     const pf = extra?.sourcePlatform
-    return pf && pf !== 'taobao' ? { ...pick('purchase'), label: `${platformName(pf)} 구매 기록` } : pick('purchase')
+    return pf && pf !== 'taobao'
+      ? { ...pick('purchase'), label: `${platformName(pf)} 구매 기록` }
+      : pick('purchase')
   }
   if (!st.shipped) return pick('shipped')
   if (!st.arrived) return pick('arrived')
@@ -245,7 +302,9 @@ export function nextAction(order, extra) {
   if (!st.jiyun && b && !b.sent && !b.ready)
     return { ...pick('bundle_wait'), info: `입고 ${b.arrived}/${b.total} · ${b.codes.join(', ')}` }
   if (!st.jiyun || st.jiyunPending)
-    return b && !st.jiyun ? { ...pick('jiyun'), info: `묶음 ${b.size}건 · ${b.codes.join(', ')}` } : pick('jiyun')
+    return b && !st.jiyun
+      ? { ...pick('jiyun'), info: `묶음 ${b.size}건 · ${b.codes.join(', ')}` }
+      : pick('jiyun')
   if (order.progress?.decl_missing) return pick('decl')
   if (!st.dispatched && !st.tracking) return pick('dispatch')
   if (!st.tracking) return pick('tracking')
@@ -256,10 +315,13 @@ export function nextAction(order, extra) {
 
 // 상세 위 진행 6칸 — 접수 · 발주확인 · 구매 · 창고 · 국제 · 배송. 반환: 끝난 칸 수(0~6)
 export const STEPS6 = ['접수', '발주확인', '구매', '창고', '국제', '배송']
+// 미국(아마존) 직배송 — 창고 · 집운 국제 발송 대신 아마존 발송 · 통관 (2026-12-19)
+export const STEPS6_US = ['접수', '발주확인', '구매', '발송', '통관', '배송']
 export function stepsDone(order, extra) {
   if (!order) return 0
   if (order.stage === 'done') return 6
   const st = orderState(order, extra)
+  if (st.us) return !st.confirmed ? 1 : st.tracking ? 6 : st.shipped ? 4 : 3
   let n = 1
   if (st.confirmed) n = 2
   if (n === 2 && st.purchase) n = 3
@@ -273,10 +335,12 @@ export function stepsDone(order, extra) {
 //   목록 · 금액 섹션에서 '자동 확정 11/24 (D-8)' / '예정일 지남' / '확정됨 11/16'. 네이버는 구매자가 연장하면 1회 10일씩 늦어질 수 있음
 export function autoDecideText(ad) {
   if (!ad) return null
-  if (ad.state === 'decided') return { text: ad.decided_on ? `구매확정 ${md(ad.decided_on)}` : '구매확정됨', tone: 'success' }
+  if (ad.state === 'decided')
+    return { text: ad.decided_on ? `구매확정 ${md(ad.decided_on)}` : '구매확정됨', tone: 'success' }
   if (ad.state === 'unknown') return { text: '자동 확정일 모름 (배송완료일 없음)', tone: 'weak' }
   const d = ad.d_day === 0 ? 'D-day' : ad.d_day > 0 ? `D-${ad.d_day}` : `D+${-ad.d_day}`
   const title = `배송완료 ${md(ad.delivered_on)} (${ad.source}) + ${ad.extendable ? '8일 · 구매자가 연장하면 1회 10일씩 늦어질 수 있어요' : '7일'}`
-  if (ad.state === 'overdue') return { text: `자동 확정 예정일 지남 (${md(ad.due_on)}, ${d})`, tone: 'warning', title }
+  if (ad.state === 'overdue')
+    return { text: `자동 확정 예정일 지남 (${md(ad.due_on)}, ${d})`, tone: 'warning', title }
   return { text: `자동 확정 ${md(ad.due_on)} (${d})`, tone: 'info', title }
 }
