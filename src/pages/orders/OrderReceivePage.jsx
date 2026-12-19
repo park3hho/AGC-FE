@@ -239,6 +239,11 @@ function deadRecords(events) {
 const PURCHASE_STEPS = ['타오바오 구매', '중국 내 배송', '배대지 입고']
 const TRACE_STEPS_CN = TRACE_STEPS // 타오바오 · 집운 흐름 (진행 막대는 미국이면 TRACE_STEPS_US)
 
+// 처리 탭 진행 걸러보기 칸 (2026-12-19) — 첫 칸(타오바오 구매 · 아마존 구매)은 '구매' 하나로
+const PROG_CHIPS_BASE = ['구매', '판매처 발송', '집운 입고', '국제 발송']
+const PROG_CHIPS = [...PROG_CHIPS_BASE, '아마존 배송', '배송 완료']
+const progChip = (o) => (!o.progress ? null : o.progress.step === 0 ? '구매' : o.progress.label)
+
 // 진행 막대 칸 설명 (마우스 올리면 바로) — 단계 · 상태 · 무슨 일인지 · 누가 하는지 · 최근 기록
 const TIP_STATE = {
   done: { label: '완료', tone: 'success' },
@@ -309,6 +314,8 @@ function TraceProgress({
     if (u.status === 'cancelled' || !u.purchasedAt) continue
     if (!first['아마존 구매'] || u.purchasedAt < first['아마존 구매'])
       first['아마존 구매'] = u.purchasedAt
+    if (u.shippedAt && (!first['아마존 배송'] || u.shippedAt < first['아마존 배송']))
+      first['아마존 배송'] = u.shippedAt
   }
   // 칸 설명 — 마우스를 올리거나 키보드로 고르면 바로 뜬다 (title 기본 툴팁은 늦고 작아서, 2026-11-08)
   const [tip, setTip] = useState(null) // { i, x, y }
@@ -672,7 +679,8 @@ function MobileOrderDetail({
       label: busy === 'confirm' ? '보내는 중…' : `${MARKETS[o.market].label}에 발주확인 보내기`,
       run: onConfirm,
     },
-    purchase: { label: '타오바오 구매 기록하기', run: () => onPurchase() },
+    // 미국(아마존) 구매는 점검 루틴이 /ops/us-purchases 로 기록 — 화면 입력 칸 없음, 버튼 숨김
+    purchase: isUs ? null : { label: '타오바오 구매 기록하기', run: () => onPurchase() },
     shipped: { label: '구매기록 열기', run: () => onPurchase() },
     arrived: { label: '구매기록 열기', run: () => onPurchase() },
     jiyun: { label: '집운 결제 기록하기', run: () => onJiyun() },
@@ -999,7 +1007,7 @@ function MobileOrderDetail({
         >
           통관부호 다시 검증
         </SheetItem>
-        {o.confirmed && !cancelled && (
+        {o.confirmed && !cancelled && !isUs && (
           <SheetItem
             onClick={() => {
               setMore(false)
@@ -1311,7 +1319,7 @@ export default function OrderReceivePage() {
       (it) =>
         stage !== 'processing' ||
         progF === 'all' ||
-        (progF === 'none' ? !it.progress : String(it.progress?.step ?? '') === progF),
+        (progF === 'none' ? !it.progress : progChip(it) === progF),
     )
   const listPages = Math.max(1, Math.ceil(filtered.length / listSize))
   const curLp = Math.min(lp, listPages)
@@ -1535,19 +1543,15 @@ export default function OrderReceivePage() {
               data &&
               (() => {
                 const total = (o) => o.amount?.total ?? o.totalPrice ?? 0
-                const labels = data.items.find((o) => o.progress)?.progress?.labels || [
-                  '타오바오 구매',
-                  '판매처 발송',
-                  '집운 입고',
-                  '국제 발송',
-                ]
+                // 칸 이름으로 묶는다 (2026-12-19) — 타오바오 4칸 · 아마존 3칸이라 칸 번호로 세면 미국 주문이 '타오바오 구매'에 섞임.
+                //   첫 칸은 구매처 상관없이 '구매' 하나로, 나머지는 있는 칸만 (아마존 배송 등)
                 const chips = [
                   { key: 'all', label: '전체', list: data.items },
-                  ...labels.map((label, i) => ({
-                    key: String(i),
+                  ...PROG_CHIPS.map((label) => ({
+                    key: label,
                     label,
-                    list: data.items.filter((o) => (o.progress?.step ?? -1) === i),
-                  })),
+                    list: data.items.filter((o) => progChip(o) === label),
+                  })).filter((c) => c.list.length || PROG_CHIPS_BASE.includes(c.label)),
                 ]
                 const none = data.items.filter((o) => !o.progress)
                 if (none.length) chips.push({ key: 'none', label: '기록 없음', list: none })

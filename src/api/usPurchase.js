@@ -15,7 +15,15 @@ const toUsPurchase = (u) => ({
   totalUsd: u.total_usd ?? null, // 카드 결제 합계
   status: u.status, // ordered · shipped · delivered · cancelled
   eta: u.eta || '',
+  carrier: u.carrier || '', // Apex·ECMS · Hanjin · UPS … (아마존 Track package)
   trackingNo: u.tracking_no || '',
+  hbl: u.hbl || '', // UNI-PASS 에서 잡힌 H B/L (수입신고 B/L)
+  shippedAt: u.shipped_at || null,
+  deliveredAt: u.delivered_at || null,
+  customsStatus: u.customs_status || '',
+  customsClearedAt: u.customs_cleared_at || null,
+  krCourier: u.kr_courier || '',
+  krTrackingNo: u.kr_tracking_no || '',
   purchasedAt: u.purchased_at || null,
 })
 

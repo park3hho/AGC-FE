@@ -53,6 +53,8 @@ const toOrder = (o) => ({
     : null,
   // 처리 단계 진행 위치 (목록만) — { step 0~3, label '타오바오 구매'·'판매처 발송'·'집운 입고'·'국제 발송', total 4 } · 없으면 null
   progress: o.progress || null,
+  sourceCountry: o.source_country || '', // 구매 국가 · 플랫폼 (목록 · 홈, 2026-12-19) — 비면 모름(타오바오로 봄)
+  sourcePlatform: o.source_platform || '',
   autoDecide: o.auto_decide || null, // 자동 구매확정 예정일 (2026-11-16)
   claimType: o.claim_type || null, // 클레임 (CANCEL · RETURN · EXCHANGE · STOP_SHIPPING …) · 없으면 null
   claimStatus: o.claim_status || null,
@@ -289,5 +291,3 @@ export const saveOrderMemo = async (id, memoManual) => {
   })
   return toDetail(data)
 }
-
-

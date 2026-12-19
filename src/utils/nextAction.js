@@ -23,7 +23,8 @@ export const NEXT = {
   claim: { label: '클레임 처리', tone: 'danger', group: 'issue', kind: 'todo' },
   pccc: { label: '고객에게 통관부호 확인', tone: 'danger', group: 'issue', kind: 'todo' },
   confirm: { label: '발주확인 보내기', tone: 'primary', group: 'confirm', kind: 'todo' },
-  purchase: { label: '타오바오 구매 기록', tone: 'primary', group: 'purchase', kind: 'todo' },
+  // 구매 기록 — 구매처(타오바오 · 아마존)는 nextAction 이 ' · 아마존' 처럼 붙인다 (2026-12-19 사용자 '그냥 구매 기록, 어디서 샀는지만 보이게')
+  purchase: { label: '구매 기록', tone: 'primary', group: 'purchase', kind: 'todo' },
   jiyun: {
     label: '집운 결제하기 — 같은 고객 소포는 한 번에 묶기',
     tone: 'primary',
@@ -105,7 +106,11 @@ export const NEXT = {
 export const NEXT_GROUPS = [
   { key: 'issue', label: '클레임 · 통관부호 확인', sub: '고객 연락이 필요한 주문' },
   { key: 'confirm', label: '새 주문 발주확인', sub: '배송지·통관부호 보고 마켓에 확인 보내기' },
-  { key: 'purchase', label: '타오바오 구매 기록하기', sub: '발주확인 끝, 구매기록 없음' },
+  {
+    key: 'purchase',
+    label: '구매 기록하기',
+    sub: '발주확인 끝, 구매기록 없음 (타오바오 · 아마존)',
+  },
   { key: 'ship', label: '집운 결제', sub: '창고에 들어온 소포를 고객별로 결제 (앱이나 PC)' },
   {
     key: 'decl',
@@ -199,11 +204,12 @@ export const isPurchaseDecided = (order) =>
 // 국내 택배 — '우체국택배 1234…' (없으면 '')
 export function trackingText(order, { jiyuns } = {}) {
   let courier, no
-  if (jiyuns) {
-    const j = jiyuns.find((x) => x.status !== 'cancelled' && x.krTrackingNo)
-    courier = j?.krCourierName || KR_COURIERS[j?.krCourier] || j?.krCourier
-    no = j?.krTrackingNo
+  const j = jiyuns?.find((x) => x.status !== 'cancelled' && x.krTrackingNo)
+  if (j) {
+    courier = j.krCourierName || KR_COURIERS[j.krCourier] || j.krCourier
+    no = j.krTrackingNo
   } else {
+    // 집운 송장이 없으면 서버 progress (미국 구매의 국내 송장 포함, 2026-12-19)
     courier = KR_COURIERS[order?.progress?.kr_courier] || order?.progress?.kr_courier
     no = order?.progress?.kr_tracking_no
   }
@@ -284,16 +290,16 @@ export function nextAction(order, extra) {
   if (['mismatch', 'missing'].includes(order.pcccStatus)) return pick('pccc')
   if (!order.confirmed) return pick('confirm')
   const st = orderState(order, extra)
-  // 구매 기록 문구는 상품 구매 플랫폼에 맞춤 (아마존 구매 기록 등, 흐름은 같음 — 2026-12-13). 모르면 타오바오 (기존)
+  // 구매 기록 · 구매처 (2026-12-19) — 상세는 sourcing, 목록 · 홈은 주문의 sourcePlatform. 모르면 타오바오
   if (st.us) {
+    // 발송돼 운송장(B/L)이 있고 통관 전인데 수입신고가 없으면 할 일 (서버 progress.decl_missing, 2026-12-19)
+    if (order.progress?.decl_missing) return pick('decl')
     if (st.tracking) return { ...pick('shipping'), info: trackingText(order, extra) }
     return pick(st.us === 'ordered' ? 'us_ship' : 'us_transit')
   }
   if (!st.purchase) {
-    const pf = extra?.sourcePlatform
-    return pf && pf !== 'taobao'
-      ? { ...pick('purchase'), label: `${platformName(pf)} 구매 기록` }
-      : pick('purchase')
+    const pf = extra?.sourcePlatform || order.sourcePlatform || 'taobao'
+    return { ...pick('purchase'), label: `구매 기록 · ${platformName(pf)}` }
   }
   if (!st.shipped) return pick('shipped')
   if (!st.arrived) return pick('arrived')

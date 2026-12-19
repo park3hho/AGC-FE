@@ -36,7 +36,8 @@
   | cn_exception | 5 | 물류 화면 1건 열기(이상 소포·정체·미발송 지연·동기화 목록에 안 나옴) → 구매 PATCH(cn_status · cn_last_text) · 소포 API |
   | cn_track (묶음 일부 입고) | 5 | 확인만 — 소포가 전부 입고될 때까지 결제 안내 금지 |
   | jiyun_pay_notice · jiyun_pay_wait | 6 | 안내 후 `POST /ops/bundles/{code}/notified` |
-  | dispatch_check · invoice | 7 | 집운 PATCH · 마켓 발송처리 |
+  | dispatch_check · invoice | 7 | 집운 PATCH · 마켓 발송처리 (target.kind us_purchase 면 그 국내 송장으로 같은 발송처리) |
+  | us_purchase · us_track | us-order-fulfillment.md 3·5절 | 아마존 구매 뒤 `POST /ops/us-purchases` · Track package 읽고 `PATCH /ops/us-purchases/{id} {status, carrier, tracking_no}` → 국내 번호 나오면 `{kr_courier, kr_tracking_no}` (2026-12-19) |
   | deadline | 10 | 알림 후 `POST /ops/orders/{id}/mark {deadline_stage}` |
   | stock_aging | 9 | 알림(kind stock_aging) |
 - tasks 에 안 나오는 확인은 그대로 한다(타오바오 계정 확인 3절, 사용자가 결제한 집운 찾기 6절, 쿠팡 RU·CC · 환불 목록 9절, 유니패스 처리현황 8절, 알리페이 잔액 2절).
