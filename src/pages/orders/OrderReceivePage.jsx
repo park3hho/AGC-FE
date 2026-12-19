@@ -36,6 +36,7 @@ import {
 import { collectMode, diffLines, eventTitle } from '@/utils/orderEvent'
 import Section from '@/components/common/Section'
 import DeclLine from '@/pages/importDecl/DeclLine'
+import OrderMemo from './OrderMemo'
 import {
   ACTOR,
   CLAIM_TYPE,
@@ -1659,6 +1660,7 @@ export default function OrderReceivePage() {
             {detail && o && view === 'summary' && (
               <div className={styles.summary}>
                 <OrderProduct key={`p${o.id}`} order={o} sourcing={detail.sourcing} bare />
+                <OrderMemo order={o} onSaved={setDetail} />
                 <TraceProgress
                   events={detail.events}
                   hasPurchase={!!purchases?.length}
@@ -1832,3 +1834,5 @@ export default function OrderReceivePage() {
     </main>
   )
 }
+
+

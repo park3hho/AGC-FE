@@ -58,6 +58,8 @@ const toOrder = (o) => ({
   claimStatus: o.claim_status || null,
   claimAt: o.claim_at || null,
   claimReason: o.claim_reason || '', // 사람이 읽는 사유 — 예: 판매자 취소 · 재고연동오류
+  memoManual: o.memo_manual || '', // 비고 · 직접 기입 (2026-12-19)
+  memoAuto: (o.memo_auto || []).map((m) => ({ key: m.key, text: m.text, at: m.at, by: m.by })), // 비고 · 자동 기입
   stage: o.stage,
   orderedAt: o.ordered_at,
   paidAt: o.paid_at,
@@ -276,3 +278,14 @@ export const shopRefund = (id, qty, dry = true) =>
     body: { qty, dry },
     errorMsg: dry ? '환불 금액을 계산하지 못했어요' : '환불하지 못했어요',
   })
+
+// 비고(직접 기입) 저장 — 자동 기입은 따로라 건드리지 않는다 (2026-12-19)
+export const saveOrderMemo = async (id, memoManual) => {
+  const data = await request(`/orders/${id}/memo`, {
+    method: 'PATCH',
+    body: { memo_manual: memoManual },
+    errorMsg: '비고를 저장하지 못했어요',
+  })
+  return toDetail(data)
+}
+
