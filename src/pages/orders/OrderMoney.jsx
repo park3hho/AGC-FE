@@ -50,7 +50,7 @@ export function costKrw(cny, { chargedKrw, chargedStatus, payCurrency, payAmount
 
 // 미국(아마존) 달러 1건의 원화 — 카드 청구 확정 전이라 달러 × 오늘 환율 × 1.015 (playbooks/us-order-fulfillment.md 4절)
 const CARD_FX = 1.015
-const usd = (n) => `${Number(n).toFixed(2)}`
+const usd = (n) => `$${Number(n).toFixed(2)}`
 export function usdKrw(amount, fxUsd) {
   if (amount == null) return { krw: null, est: true, how: '금액 없음' }
   if (!fxUsd) return { krw: null, est: true, how: `${usd(amount)} · 환율 없음` }
