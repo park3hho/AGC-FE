@@ -101,3 +101,7 @@
 - 주소를 저장하면 바로 **"Add ID for customs clearance"** 화면이 뜬다: Add a new ID → Personal Customs Clearance Code → 고객 부호(P+12) 입력 → "Korean citizen" 확인 체크 → Save this ID as(이름) → Continue. 이름이 영문이면 **휴대폰 끝 4자리가 통관 등록 번호와 같아야** 한다(AGC 주문의 통관용 전화와 같음).
 - Place your order 직후 `checkpoint/continue` 화면에 "I am human" 체크 한 칸이 뜰 수 있다. 체크하면 통과하고, 장바구니 숫자가 0이 되면 주문은 이미 들어간 것이다. **주문 내역(Your Orders)에서 합계·받는 사람·주문번호를 읽어 확인**한다.
 - 아직 안 한 것: 아마존 주문 상세 PDF와 FIN 지출 증빙 연결, 아마존 운송장 확인, 수입신고(B/L 나오면).
+### 구매 직후 기록 (필수, 2026-12-19)
+- 아마존 주문을 넣은 직후 POST /ops/us-purchases {order_code, platform_order_no, asin, item_usd, ship_usd, tax_usd, total_usd, eta} 로 기록한다. 기록하면 GET /ops/tasks 의 `us_purchase`(미국 구매) 할 일이 사라지고 주문 단계가 처리중이 된다. 기록을 빠뜨리면 다음 점검이 같은 주문을 또 사게 된다.
+- 미국 구매 상품(구매 국가 US) 주문은 '타오바오 구매' 대신 `us_purchase` 할 일로 나온다. 타오바오에서 사지 않는다.
+- 확인: GET /ops/us-purchases?order_code=OR-…
