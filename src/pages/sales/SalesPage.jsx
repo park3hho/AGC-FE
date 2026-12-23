@@ -321,7 +321,8 @@ export default function SalesPage() {
         ))}
       </div>
 
-      {view === 'days' && (
+      {/* 모바일 요약 탭에도 날짜별 그래프 (2026-12-23) */}
+      {(view === 'days' || view === 'summary') && (
         <Section
           name="날짜별"
           id="days"
