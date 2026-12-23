@@ -29,6 +29,7 @@
   | type | 절 | 끝낸 뒤 서버에 남길 것 |
   |---|---|---|
   | claim | 9 | 처리 결과 알림(kind claim) |
+  | pccc_ask · pccc_track | pccc-ask.md | 통관부호 불일치·없음 → 폰 문자로 고객에게 묻기 → 답장 읽기 → `POST /ops/orders/{id}/pccc-manual` 저장(ok 뒤 구매). 문자 보낸 뒤 `POST /ops/orders/{id}/memo-auto {key:pccc_ask}` |
   | confirm · naver_delay · purchase | 4 | 발주확인 API · `POST /ops/orders/{id}/mark {delay_requested_at}` · 구매 기록(stock_ids 있으면 재고 사용) |
   | import_decl · import_status | 8 | 신고 기록 POST/PATCH |
   | cancel_followup · refund_wait | 9 | 구매 `refund_status/refund_no` PATCH 또는 집운 재고 |
