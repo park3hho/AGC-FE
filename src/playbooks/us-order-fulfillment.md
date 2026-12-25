@@ -61,6 +61,7 @@
 
 ### 5-1. 배송 추적 (2026-12-19 정리, 할 일 `us_track`)
 - 서버 할 일 `us_track` 이 뜨면 아마존 Your Orders › 그 주문 › **Track package** 를 연다(같은 계정 HQ #41, 다른 세션이 장바구니를 쓰는 중이면 기다림).
+- **(12-25 사고) 매 회차 아마존 구매는 주문 목록의 'Arriving' 문구만 보지 말고 Track package 화면(또는 Your Orders 에서 Track package 버튼이 있는 주문)을 열어 운송장 번호가 있는지 읽는다.** 12-25 OR-261219-000D·OR-261221-0004 는 이미 발송·배송 중인데 목록 문구만 봐서 운송장을 놓쳤고, 배송완료 뒤에야 알아 수입신고(통관 전 신고)를 못 냈다. 규칙: ① 상태가 ordered 인 us_purchase 는 회차마다 Track package 를 연다(발송 전이면 "추적 정보를 지금 가져올 수 없다"가 뜸 = 미발송, 그대로 둠). ② 운송장·국내 번호가 보이면 그 자리에서 `PATCH /ops/us-purchases/{id} {status:"shipped", carrier, tracking_no, kr_courier, kr_tracking_no}` 하고 **수입신고를 통관 전에 바로 낸다**(국내 번호가 나왔는데 신고 전이면 최우선).
   - 아직 "Ordered" 면 그대로 둔다(2026-12-19 확인: 12/15 블룸 주문도 4일째 Ordered).
   - "Shipped" 가 되면 배송사(Shipped with …)와 Tracking ID 를 읽어 `PATCH /ops/us-purchases/{id} {status:"shipped", carrier, tracking_no, eta}`. 서버가 발송 시각을 찍고 추적 기록 '아마존 배송' 칸을 채운다. 상자가 나뉘면 상자마다 따로 본다.
   - 고객 도착이 확인되면 `{status:"delivered"}`.
