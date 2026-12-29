@@ -169,6 +169,13 @@ const toDetail = (data) => ({
         photoUrl: data.sourcing.photo_url || '', // 주문 상세 '상품 상세' 섹션 (2026-11-16)
         marketUrl: data.sourcing.market_url || '',
         purchaseUrl: data.sourcing.purchase_url || '',
+        // 대체 구매처 (차순위 조사, 2026-12-29) — [{ url, shopName, priceCny }]
+        backupLinks: (data.sourcing.backup_links || []).map((b) => ({
+          url: b.url,
+          shopName: b.shop_name,
+          priceCny: b.price_cny,
+          priority: b.priority,
+        })),
         optionId: data.sourcing.option_id ?? null,
         option1: data.sourcing.option1 || '',
         option2: data.sourcing.option2 || '',

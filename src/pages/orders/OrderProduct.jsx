@@ -21,6 +21,10 @@ export default function OrderProduct({
           href: s.purchaseUrl || s.taobaoUrl,
           label: s.purchaseUrl ? '구매한 상품' : '구매처 (조사 링크)',
         },
+        // 1순위가 막힐 때 살 곳 (2026-12-29) — 실제로 산 곳과 같은 링크는 겹쳐 보이지 않게 뺀다
+        ...(s.backupLinks || [])
+          .filter((b) => b.url !== s.purchaseUrl)
+          .map((b) => ({ href: b.url, label: `대체 구매처 ${b.shopName || ''}`.trim() })),
       ].filter(Boolean)
     : []
   return (
