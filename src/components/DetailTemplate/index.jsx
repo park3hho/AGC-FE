@@ -260,9 +260,11 @@ const DetailTemplate = forwardRef(function DetailTemplate(
       {pointItems.length > 0 && (
         <section className="dp-sec">
           <div className="dp-label">POINT</div>
-          <h2>
-            <RichText text={points.title} />
-          </h2>
+          {has(points.title) && (
+            <h2>
+              <RichText text={points.title} />
+            </h2>
+          )}
           {has(points.lead) && (
             <p className="dp-lead">
               <RichText text={points.lead} />
