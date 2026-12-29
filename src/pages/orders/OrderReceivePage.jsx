@@ -1316,7 +1316,12 @@ export default function OrderReceivePage() {
   const counts = data?.pcccCounts || {}
   const allCount = Object.values(counts).reduce((a, b) => a + b, 0)
   const filtered = (data?.items || [])
-    .filter((it) => stage !== 'done' || settleF === 'all' || it.settle?.stage === settleF)
+    // 완료 탭 '전체' = 정산이 남은 주문만 (정산완료는 정산완료 칩에서만, 2026-12-29 사용자). 진짜 총 개수는 '전체' 단계 탭에서
+    .filter(
+      (it) =>
+        stage !== 'done' ||
+        (settleF === 'all' ? it.settle?.stage !== 'paid' : it.settle?.stage === settleF),
+    )
     .filter(
       (it) =>
         stage !== 'processing' ||
@@ -1445,7 +1450,10 @@ export default function OrderReceivePage() {
         <Section
           name="접수 목록"
           id="list"
-          sub={data && `${data.total}건`}
+          sub={
+            data &&
+            `${stage === 'done' ? data.items.filter((o) => o.settle?.stage !== 'paid').length : data.total}건`
+          }
           flush
           fill="stretch"
           bodyRef={listRef}
@@ -1534,7 +1542,7 @@ export default function OrderReceivePage() {
                 {[{ key: 'all', label: '전체' }, ...SETTLE_STAGES].map((s) => {
                   const list =
                     s.key === 'all'
-                      ? data.items
+                      ? data.items.filter((o) => o.settle?.stage !== 'paid') // 정산완료는 안 셈 (2026-12-29)
                       : data.items.filter((o) => o.settle?.stage === s.key)
                   if (s.key === 'paid90' && !list.length && settleF !== 'paid90') return null // 빠른정산 끄면 칸 없음
                   const sum = list.reduce((a, o) => a + settleRemain(o), 0)

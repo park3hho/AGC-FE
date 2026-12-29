@@ -116,7 +116,7 @@ export const getOrders = async ({
   pccc,
   search, // 자사 코드 · 마켓 주문번호 검색
   page = 1,
-  size = 200,
+  size = 2000, // 단계 전체를 한 번에 — 칩 개수·합계가 앞 200건만 세던 문제 (2026-12-29)
 } = {}) => {
   const q = new URLSearchParams({ page, size })
   if (stage) q.set('stage', stage) // 비우면 모든 단계
