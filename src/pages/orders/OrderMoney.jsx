@@ -112,12 +112,12 @@ function UploadButton({ onFile, busy }) {
 }
 
 // 빠진 돈 한 줄 — 누르면 증빙 칸이 펼쳐진다
-function CutRow({ k, open, onToggle, label, value, note, warn, children }) {
+function CutRow({ k, open, onToggle, label, value, note, children }) {
   return (
     <>
       <button
         type="button"
-        className={`${styles.mRow} ${styles.mCut} ${open ? styles.mOpen : ''} ${warn ? styles.sellerCut : ''}`}
+        className={`${styles.mRow} ${styles.mCut} ${open ? styles.mOpen : ''}`}
         onClick={() => onToggle(open ? null : k)}
         aria-expanded={open}
         title="눌러서 증빙 보기"
@@ -225,14 +225,9 @@ export default function OrderMoney({
             onToggle={setOpen}
             label="할인"
             value={minus(a.discount)}
-            note={`부담: ${m} ${won(a.discountMarket)} / 판매자 ${won(a.discountSeller)}`}
-            warn={!!a.discountSeller}
           >
             <p>
-              {a.discountSeller
-                ? `판매자 부담 ${won(a.discountSeller)}원은 정산에서 빠져요.`
-                : `${m}이 전부 부담해서 정산에서는 빠지지 않아요.`}{' '}
-              근거는 마켓이 보낸 주문 원본에 있어요.
+              고객이 받은 할인 금액. 이익은 정산 금액 기준이라 할인을 따로 빼지 않음.
             </p>
             <div className={styles.evActs}>
               <button type="button" className="btn-secondary btn-sm" onClick={onShowRaw}>

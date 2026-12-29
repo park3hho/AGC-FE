@@ -438,14 +438,6 @@ function TraceProgress({
 
 // 추적 기록 1줄 — 시각 · 단계(중분류) · 종류만. 누르면 내용 칸이 뜬다 (한 번에 하나, 바깥 누르기·스크롤·Esc 로 닫힘)
 // 내용 칸은 섹션 스크롤에 잘리지 않게 body 위에 fixed 로 그린다 (아래 자리가 모자라면 위로)
-// 할인 부담 주체 — '쿠팡 부담' · '판매자 부담' · '쿠팡 2,000 · 판매자 1,000'
-const burdenText = (a, market) => {
-  const m = MARKETS[market]?.label || market
-  if (!a.discount) return ''
-  if (!a.discountSeller) return `${m} 부담`
-  if (!a.discountMarket) return '판매자 부담'
-  return `${m} ${a.discountMarket.toLocaleString('ko-KR')} · 판매자 ${a.discountSeller.toLocaleString('ko-KR')}`
-}
 const minus = (n) => `−${(n || 0).toLocaleString('ko-KR')}`
 
 function EventRow({
@@ -1643,14 +1635,7 @@ export default function OrderReceivePage() {
                     : it.totalPrice == null
                       ? '-'
                       : formatWon(it.totalPrice)}
-                  <small
-                    className={it.amount?.discountSeller ? styles.sellerCut : styles.weak}
-                    title={
-                      it.amount?.discount > 0
-                        ? `할인 ${minus(it.amount.discount)} · ${burdenText(it.amount, it.market)}`
-                        : undefined
-                    }
-                  >
+                  <small className={styles.weak}>
                     {it.amount?.discount > 0 ? `할인 ${minus(it.amount.discount)}` : '\u00a0'}
                   </small>
                 </span>
