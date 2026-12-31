@@ -48,6 +48,20 @@ export function costKrw(cny, { chargedKrw, chargedStatus, payCurrency, payAmount
   return { krw: null, est: true, how: '금액 없음' }
 }
 
+// 환불 뒤 남은 구매 비용 — 전액 환불(환불 위안이 비면 전액)은 null, 부분 환불은 못 돌려받은 비율만 (BE sales_service._cost_left 와 같은 규칙, 2026-12-31)
+export function purchaseCost(p, fx) {
+  const c = costKrw(p.paidCny, p, fx)
+  if (p.refundStatus !== 'success' && !(p.memo || '').includes('退款成功')) return c
+  const paid = Number(p.paidCny)
+  const back = p.refundCny === '' || p.refundCny == null ? paid : Number(p.refundCny)
+  if (!(paid > 0) || back >= paid) return null
+  return {
+    ...c,
+    krw: c.krw == null ? null : Math.round((c.krw * (paid - back)) / paid),
+    how: `${c.how} · ¥${p.refundCny} 환불 제외`,
+  }
+}
+
 // 미국(아마존) 달러 1건의 원화 — 카드 청구 확정 전이라 달러 × 오늘 환율 × 1.015 (playbooks/us-order-fulfillment.md 4절)
 const CARD_FX = 1.015
 const usd = (n) => `$${Number(n).toFixed(2)}`
@@ -168,8 +182,8 @@ export default function OrderMoney({
 
   // 환불 성공한 구매(중복 구매 등)는 나간 돈에서 뺀다 (2026-11-30)
   const pList = (purchases || [])
-    .filter((p) => p.refundStatus !== 'success')
-    .map((p) => ({ p, c: costKrw(p.paidCny, p, fx) }))
+    .map((p) => ({ p, c: purchaseCost(p, fx) }))
+    .filter((x) => x.c)
   const jList = (jiyuns || []).map((j) => ({ j, c: costKrw(j.feeCny, j, fx) }))
   // 미국(아마존) — 한 번 결제에 상품값 · 배송비가 같이 있다
   const uList = (usPurchases || [])

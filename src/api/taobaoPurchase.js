@@ -27,6 +27,8 @@ const toPurchase = (p) => ({
   chargedStatus: p.charged_status || 'none', // 'none' 미확인 | 'approved' 승인 | 'settled' 청구 확정
   chargedAt: p.charged_at,
   chargedSource: p.charged_source || '',
+  refundStatus: p.refund_status || 'none', // 'none' | 'requested' | 'success' | 'rejected' — 금액 탭이 환불된 구매를 비용에서 뺀다
+  refundCny: p.refund_cny || '', // 돌려받은 위안 (비면 전액)
   order: {
     id: p.order.id,
     code: p.order.code || '',
