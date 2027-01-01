@@ -72,6 +72,7 @@
   | Hanjin | 숫자 | 한진 통관 → 한진택배 | 한진택배 조회 (보통 같은 번호) |
   | UPS (Priority) | 1Z… | UPS 코리아 | UPS 조회 |
   | i-parcel | AEISDF… | 사가와 | sgsagawausa.com |
+- **ECMS(APE…) 국내 번호 찾는 법 (2027-01-01 OR-261221-000D 로 확인)**: `https://www.ecmsglobal.com/en-us/tracking.html?number={운송장}` → 보안문자는 간단한 산수(예: 9 - 2 = → 7) → 결과 오른쪽 'Last Mile Delivery' 의 **LM Tracking No.** 가 국내 송장(택배사 칸은 비어 있을 수 있음). tracker.delivery 에서 kr.lotte 부터 조회해 배송 지역·시각이 주문과 맞는지 본 뒤 기록한다. 쿠팡 롯데 코드는 HYUNDAI. 'tendering to third party carrier' 문구가 뜨면 바로 조회한다.
 - 국내 송장을 찾으면 `PATCH /ops/us-purchases/{id} {kr_courier, kr_tracking_no}` (kr_courier = EPOST · LOTTE · HANJIN · CJGLS 등 COURIERS 키). 서버가 국내 배송 기록을 만들고 택배 조회를 붙인다.
 
 ### 5-2. 수입식품 구매대행 수입신고 (할 일 `import_decl`)
