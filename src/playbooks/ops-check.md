@@ -76,7 +76,7 @@ const cardsAll = await jtab.evaluate(async () => {
 HL.push(...(await jtab.evaluate(() => window.__H || [])));
 const byT = {}; for (const c of cardsAll) { const b = byT[c.t] ||= {t:c.t, lp:c.lp, mails:[], d:c.d, dd:c.dd, items:new Set()}; if (c.mail) b.mails.push(c.mail); c.items.forEach(i=>b.items.add(i)); if (!/仓库处理中|等待仓库|仓库已开始拣货/.test(c.d||'')) { b.d=c.d; b.dd=c.dd; } }
 const SKIP = new Set(['3317194272023028883']);   // 11-19 파손 소포 옛 거래
-const orders = Object.values(byT).filter(b=>!SKIP.has(b.t)).map(b=>{ const out = !/仓库处理中|等待仓库|仓库已开始拣货|待/.test(b.d||''); return {orderNum:b.t, statusDesc: out?'已出库':b.d, statusDetail: out?`${b.d||''} ${b.dd||''}`.slice(0,190):(b.dd||''), statusCode:'', packageCount:b.mails.length||null}; });   // 출고 이후 상태(出口清关完成·已抵港·本地物流揽收…)는 모두 '已出库'로 본다
+const orders = Object.values(byT).filter(b=>!SKIP.has(b.t)).map(b=>{ const out = b.mails.length>0 || !/仓库处理中|等待仓库|仓库已开始拣货|待/.test(b.d||''); return {orderNum:b.t, statusDesc: out?'已出库':b.d, statusDetail: out?`${b.d||''} ${b.dd||''}`.slice(0,190):(b.dd||''), statusCode:'', packageCount:b.mails.length||null}; });   // 출고 이후 상태(出口清关完成·已抵港·本地物流揽收…)는 모두 '已出库'로 본다
 const mkDetails = async (ids) => { const o = {}; for (const id of ids) { const b = byT[id]; const t0 = Date.now(); const dj = await jtab.evaluate(async (tid)=>{ try{ return (await window.lib.mtop.request({api:'mtop.alibaba.ovs.base.logstics.conso.order.detail.get', v:'1.0', type:'GET', dataType:'json', data:{siteCode:'KR',clientType:'TAOBAO_PC',channel:1,lang:'zh_CN',tradeId:tid}})).data; }catch(e){ return null } }, id); HL.push({kind:'jiyun_detail', ok:!!dj, ret:dj?'':'null', ms:Date.now()-t0}); if(!dj) continue; const m = (dj.packageTab||[])[0]?.modules||{}; const mails = [...new Set([...(b.mails||[]), ...((b.dd||'').match(/物流单号为(\w+)/)||[]).slice(1)])]; o[id] = {lpNo:b.lp, mailNos:mails, firstStageOrders:[...b.items].map(x=>({orderNum:x})), statusDesc:b.d, statusDetail:b.dd, receiver:{name:(m.addressInfo?.contactInfo||'').replace(/\s+\+?\d[\d\-*()]*\s*$/,'').trim(), addr:m.addressInfo?.address||''}}; } return o; };
 let r = await SYNC({orders, health: HL});
 if (r.need_detail?.length) { const details = await mkDetails(r.need_detail); r = await SYNC({orders, details, health: HL.filter(h=>h.kind==='jiyun_detail')}); }
@@ -84,6 +84,7 @@ if (r.need_trace?.length) { const traces = {}; for (const id of r.need_trace) tr
 console.log(JSON.stringify({dispatched: r.dispatched, new_paid: r.new_paid, mismatch: r.mismatch, errors: r.errors}));
 await closeTab(jtab);
 ```
+- **(2027-01-02) 집운 목록 카드에 mailNo(새 물류번호)가 있으면 상태 글자와 상관없이 출고로 본다.** '待取件'(韩国海运集运仓 도착 문구, AGENT_SIGN)은 이미 출고된 건인데 중국 구간 옛 글자가 남은 것. 1/1 21:00 회차가 이 글자를 대기로 봐서 OR-261225-0008·0009·OR-261229-0003 송장을 6시간 늦게 넣음.
 - 응답(받는 사람 원본 없음): `dispatched`(서버가 집운 기록을 출고·H B/L·출고 시각으로 바꿈 → 할 일 invoice · import_decl 이 생김, 알림 dispatched), `new_paid`(사용자가 결제한 집운인데 우리 기록 없음 → 할 일 jiyun_record, 알림 jiyun_paid), `mismatch`(받는 곳이 그 주문 고객과 다름 → 알림 level blocked, **拣货 전이면 退款/投诉 가능하니 바로 보고**), `need_detail`/`need_trace`(위 코드가 처리), `errors`.
 - jiyun_record 처리: 6절 '사용자가 결제한 집운 기록'대로 PDF·`POST /api/jiyun-shipments(/bundle)`·실측. 기록하면 할 일에서 빠진다.
 - 상태는 서버 테이블 jiyun_trade 에 남는다(메모에 집운 상태 목록을 적지 않는다).
