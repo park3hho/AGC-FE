@@ -9,7 +9,8 @@ import { useMobile } from '@/hooks/useMobile'
 import { usePagedRows } from '@/hooks/usePagedRows'
 import styles from './Sales.module.css'
 
-const MONTH_TARGET = 910000 // 월 이익 목표 — 2026-12 사용자 "이번달 목표 금액 91만원" (이전 60만 원)
+const MONTH_TARGET = 2000000 // 월 이익 목표 — 2027-01 사용자 "매출 1250 · 순이익 200 기준" (2026-12 는 91만 원)
+const REVENUE_TARGET = 12500000 // 월 매출 목표 — 2027-01
 const MARKET = { coupang: '쿠팡', naver: '네이버', shop: '자사몰' }
 
 const won = (v) => (v == null ? '-' : `${Math.round(v).toLocaleString()}원`)
@@ -284,6 +285,18 @@ export default function SalesPage() {
         </div>
         {forecast != null && (
           <div
+            className={`${styles.goal} ${styles.goalRev}`}
+            title={`이번 달 매출 ${won(t.revenue)} / 목표 ${won(REVENUE_TARGET)}`}
+          >
+            <i style={{ width: `${Math.min(100, (t.revenue / REVENUE_TARGET) * 100)}%` }} />
+            <span>
+              매출 목표 {man(REVENUE_TARGET)} 중 지금 {man(t.revenue)} (
+              {Math.round((t.revenue / REVENUE_TARGET) * 100)}%)
+            </span>
+          </div>
+        )}
+        {forecast != null && (
+          <div
             className={styles.goal}
             title={`이번 달 이익 ${won(t.profit)} / 목표 ${won(MONTH_TARGET)}`}
           >
@@ -293,7 +306,7 @@ export default function SalesPage() {
               style={{ width: `${Math.min(100, (forecast / MONTH_TARGET) * 100)}%` }}
             />
             <span>
-              목표 {man(MONTH_TARGET)} 중 지금 {man(t.profit)} (
+              이익 목표 {man(MONTH_TARGET)} 중 지금 {man(t.profit)} (
               {Math.round((t.profit / MONTH_TARGET) * 100)}%)
             </span>
           </div>
