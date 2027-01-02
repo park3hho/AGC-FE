@@ -118,12 +118,6 @@
   opacity: 0.85;
 }
 
-/* 매출 목표 막대 — 이익 막대와 색 구분 (2027-01-02) */
-.goalRev i {
-  background: var(--color-primary);
-  opacity: 0.35;
-}
-
 .goal i.goalFc {
   background: var(--color-success);
   opacity: 0.25;
